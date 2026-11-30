@@ -6,6 +6,26 @@
   "name": "digiuse-apps",
   "compatibility_date": "2026-11-30",
   "main": "src/index.js",
+
+  // Custom domain dideklarasikan di sini, bukan diklik di dasbor, supaya
+  // setelan domain ikut tersimpan di repo dan terbaca bersama kode yang
+  // dilayaninya. Cloudflare membuat DNS record DAN sertifikatnya sendiri saat
+  // deploy; tidak ada yang perlu disetel manual di halaman DNS.
+  //
+  // Dua baris, bukan satu: custom domain menuntut nama host COCOK PERSIS, jadi
+  // Worker yang terpasang di digiuse.site TIDAK menerima permintaan ke
+  // www.digiuse.site. Mendaftarkan keduanya lebih sederhana daripada membuat
+  // redirect rule plus DNS record pengganti untuk www.
+  //
+  // Syarat yang sudah diperiksa sebelum ini ditulis: zona digiuse.site aktif di
+  // akun ini (nameserver sean/sloan.ns.cloudflare.com), dan tidak ada satu pun
+  // record A/AAAA/CNAME di apex maupun www — custom domain memang tidak bisa
+  // dibuat di atas CNAME yang sudah ada.
+  "routes": [
+    { "pattern": "digiuse.site", "custom_domain": true },
+    { "pattern": "www.digiuse.site", "custom_domain": true }
+  ],
+
   "assets": {
     "directory": "./public/",
     "binding": "ASSETS"
