@@ -52,6 +52,25 @@
 .ck-total{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid var(--du-border); margin-top:4px}
 .ck-baris{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:13px; padding:3px 0}
 
+/* Foto produk. Ukurannya dipatok supaya katalog tidak melompat-lompat saat
+   gambar datang satu per satu — tata letak yang bergeser di tengah antrean
+   membuat kasir menekan produk yang salah. */
+.ck-foto{width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:var(--du-r-sm);
+  background:var(--du-surface-2); display:block}
+.ck-foto--kecil{width:34px; height:34px; aspect-ratio:auto; flex:none}
+.ck-foto--besar{width:100%; max-width:220px; aspect-ratio:1/1; margin:0 auto 10px}
+.ck-fotokosong{display:grid; place-items:center; color:var(--du-text-3);
+  border:1px dashed var(--du-border-strong)}
+
+/* Pemindai barcode */
+.ck-scan{position:relative; border-radius:var(--du-r-md); overflow:hidden; background:#000}
+.ck-scan video{width:100%; display:block; max-height:52vh; object-fit:cover}
+.ck-scan__bidik{position:absolute; inset:18% 10%; border:2px solid rgba(255,255,255,.9);
+  border-radius:var(--du-r-sm); box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+
+/* Pratinjau impor */
+.ck-impor-galat{max-height:220px; overflow-y:auto; margin-top:10px}
+
 /* Struk */
 .ck-struk{font-family:ui-monospace,'Cascadia Mono','Courier New',monospace; font-size:12px; line-height:1.55;
   background:var(--du-surface-2); border:1px solid var(--du-border); border-radius:var(--du-r-sm); padding:14px}
@@ -190,6 +209,7 @@
         <button class="du-nav-item" data-ke="kasir" aria-label="Kasir"><i data-lucide="calculator" class="du-icon"></i><span>Kasir</span></button>
         <button class="du-nav-item" data-ke="produk" aria-label="Produk"><i data-lucide="package" class="du-icon"></i><span>Produk</span></button>
         <button class="du-nav-item" data-ke="stok" aria-label="Stok"><i data-lucide="boxes" class="du-icon"></i><span>Stok</span></button>
+        <button class="du-nav-item" data-ke="pelanggan" aria-label="Pelanggan"><i data-lucide="users" class="du-icon"></i><span>Pelanggan</span></button>
         <button class="du-nav-item" data-ke="transaksi" aria-label="Transaksi"><i data-lucide="receipt-text" class="du-icon"></i><span>Transaksi</span></button>
         <button class="du-nav-item" data-ke="laporan" aria-label="Laporan"><i data-lucide="chart-column" class="du-icon"></i><span>Laporan</span></button>
         <div class="du-side__foot">
@@ -206,6 +226,7 @@
               <h1 class="du-title" id="hdJudul">Beranda</h1>
             </div>
             <div class="du-header__actions">
+              <button class="du-iconbtn" id="btnImpor" aria-label="Impor produk dari CSV" title="Impor dari CSV" style="display:none"><i data-lucide="file-up" class="du-icon"></i></button>
               <button class="du-iconbtn" id="btnTokoLain" aria-label="Ganti toko" title="Ganti toko"><i data-lucide="store" class="du-icon"></i></button>
               <button class="du-btn du-hide-phone" id="hdAksi" style="display:none"></button>
             </div>
@@ -277,9 +298,12 @@
           <section class="ck-view" id="v-kasir">
             <div class="du-cols">
               <div class="du-stack">
-                <div class="du-search">
-                  <i data-lucide="search" class="du-icon"></i>
-                  <input class="du-input" id="kCari" placeholder="Cari nama, SKU, atau barcode" autocomplete="off">
+                <div style="display:flex;gap:8px;align-items:center">
+                  <div class="du-search" style="flex:1">
+                    <i data-lucide="search" class="du-icon"></i>
+                    <input class="du-input" id="kCari" placeholder="Cari nama, SKU, atau barcode" autocomplete="off">
+                  </div>
+                  <button class="du-iconbtn" id="kScan" aria-label="Pindai barcode" title="Pindai barcode"><i data-lucide="scan-barcode" class="du-icon"></i></button>
                 </div>
                 <div class="ck-katalog" id="kKatalog"></div>
               </div>
@@ -291,6 +315,10 @@
                   </div>
                   <div class="ck-cart" id="kCart"></div>
                   <div class="ck-baris" style="margin-top:8px">
+                    <span class="du-muted">Pelanggan</span>
+                    <button class="du-link" id="kPelanggan">Tanpa pelanggan</button>
+                  </div>
+                  <div class="ck-baris">
                     <span class="du-muted">Subtotal</span><b id="kSubtotal">Rp 0</b>
                   </div>
                   <div class="du-field" style="margin:8px 0 0">
@@ -348,6 +376,24 @@
                 </table>
               </div>
             </div>
+          </section>
+
+          <!-- ---------- PELANGGAN ---------- -->
+          <section class="ck-view" id="v-pelanggan">
+            <div class="du-search" style="margin-bottom:12px">
+              <i data-lucide="search" class="du-icon"></i>
+              <input class="du-input" id="cCari" placeholder="Cari nama, nomor anggota, atau telepon" autocomplete="off">
+            </div>
+            <div class="du-card du-card--flush">
+              <table class="du-table">
+                <thead><tr><th>Nama</th><th>No. anggota</th><th>Telepon</th><th></th></tr></thead>
+                <tbody id="cTabel"></tbody>
+              </table>
+            </div>
+            <p class="du-hint" style="margin-top:10px">
+              Pelanggan dipakai untuk mencatat belanja atas nama anggota koperasi.
+              Mengisinya tidak wajib — penjualan tetap bisa dicatat tanpa pelanggan.
+            </p>
           </section>
 
           <!-- ---------- TRANSAKSI ---------- -->
@@ -576,9 +622,12 @@ var TOKO = null;          /* { store_id, nama, peran, ... } */
 var TOKOS = [];
 var PRODUK = [];
 var KATEGORI = [];
+var PELANGGAN = [];
 var CART = [];
+var PEL = null;           /* pelanggan yang dipilih untuk keranjang ini */
 var IDEM = null;          /* kunci idempoten untuk keranjang yang sedang dibayar */
 var VIEW = 'beranda';
+var TUTUP_SCAN = null;    /* penghenti kamera, dipasang saat pemindai terbuka */
 
 var bolehKelola = function () { return TOKO && (TOKO.peran === 'owner' || TOKO.peran === 'admin'); };
 var bolehMilik  = function () { return TOKO && TOKO.peran === 'owner'; };
@@ -745,6 +794,31 @@ async function muatMaster() {
   var sid = TOKO.store_id;
   PRODUK = await DUAuth.api('du_products?select=*&store_id=eq.' + sid + '&order=name.asc');
   KATEGORI = await DUAuth.api('du_categories?select=*&store_id=eq.' + sid + '&order=name.asc');
+  PELANGGAN = await DUAuth.api('du_customers?select=*&store_id=eq.' + sid + '&order=name.asc');
+  /* Pelanggan yang terpilih bisa saja sudah dihapus oleh admin lain sementara
+     keranjang masih terbuka. Membiarkannya terpilih akan membuat checkout
+     ditolak "pelanggan-bukan-milik-toko" — galat yang benar tapi tidak bisa
+     dijelaskan kepada kasir yang sedang melayani. */
+  if (PEL && !PELANGGAN.filter(function (c) { return c.id === PEL.id; }).length) PEL = null;
+}
+
+/* URL publik foto produk. Bucket-nya publik dengan sengaja (lihat arsip SQL),
+   jadi tidak ada penandatanganan dan tidak ada masa kedaluwarsa yang bisa
+   menghabiskan gambar di tengah shift. */
+function fotoURL(p) {
+  if (!p || !p.image_url) return '';
+  /* ?v= dari updated_at. Tanpa itu, foto yang baru diganti tetap menampilkan
+     gambar lama sampai cache peramban kedaluwarsa — dan gejalanya terlihat
+     persis seperti unggahan yang gagal. Setiap penyimpanan produk menaikkan
+     updated_at, jadi penanda ini selalu ikut berubah. */
+  var v = p.updated_at ? ('?v=' + encodeURIComponent(String(p.updated_at).slice(0, 19))) : '';
+  return window.DU.SB + '/storage/v1/object/public/du-produk/' + p.image_url + v;
+}
+function fotoTag(p, kelas) {
+  var u = fotoURL(p);
+  return u
+    ? '<img class="ck-foto ' + kelas + '" src="' + duEsc(u) + '" alt="" loading="lazy">'
+    : '<div class="ck-foto ck-fotokosong ' + kelas + '"><i data-lucide="image" class="du-icon du-icon--sm"></i></div>';
 }
 
 /* =====================================================================
@@ -752,7 +826,8 @@ async function muatMaster() {
    ===================================================================== */
 var JUDUL = {
   beranda: 'Beranda', kasir: 'Kasir', produk: 'Produk', stok: 'Stok',
-  transaksi: 'Transaksi', laporan: 'Laporan', pengaturan: 'Pengaturan'
+  pelanggan: 'Pelanggan', transaksi: 'Transaksi', laporan: 'Laporan',
+  pengaturan: 'Pengaturan'
 };
 function ke(v) {
   if ((v === 'laporan') && !bolehKelola()) v = 'beranda';
@@ -764,16 +839,20 @@ function ke(v) {
   $('#hdSub').textContent = TOKO ? TOKO.nama : '';
   var aksi = $('#hdAksi');
   aksi.style.display = 'none';
+  $('#btnImpor').style.display = 'none';
   $('#fab').style.display = '';
   if (v === 'produk' && bolehKelola()) {
     aksi.style.display = ''; aksi.textContent = 'Produk baru'; aksi.dataset.aksi = 'produk-baru';
+    $('#btnImpor').style.display = '';
+  } else if (v === 'pelanggan' && bolehKelola()) {
+    aksi.style.display = ''; aksi.textContent = 'Pelanggan baru'; aksi.dataset.aksi = 'pelanggan-baru';
   } else if (v === 'kasir') {
     $('#fab').style.display = 'none';
   }
   var muat = {
     beranda: muatBeranda, kasir: gambarKasir, produk: gambarProduk,
-    stok: gambarStok, transaksi: muatTransaksi, laporan: muatLaporan,
-    pengaturan: muatPengaturan
+    stok: gambarStok, pelanggan: gambarPelanggan, transaksi: muatTransaksi,
+    laporan: muatLaporan, pengaturan: muatPengaturan
   }[v];
   if (muat) diam(muat());
   ikon();
@@ -787,8 +866,8 @@ document.addEventListener('click', function (e) {
 $('#tabLain').addEventListener('click', function () {
   bukaSheet('Lainnya',
     '<div class="du-list">'
-    + [['stok', 'boxes', 'Stok'], ['laporan', 'chart-column', 'Laporan'],
-       ['pengaturan', 'settings', 'Pengaturan']]
+    + [['stok', 'boxes', 'Stok'], ['pelanggan', 'users', 'Pelanggan'],
+       ['laporan', 'chart-column', 'Laporan'], ['pengaturan', 'settings', 'Pengaturan']]
       .filter(function (r) { return r[0] !== 'laporan' || bolehKelola(); })
       .map(function (r) {
         return '<button class="du-row" style="border:0;background:none;width:100%;font-family:inherit;cursor:pointer" data-lain="' + r[0] + '">'
@@ -820,7 +899,14 @@ function bukaSheet(judul, html) {
   $('#overlay').classList.add('is-open');
   ikon();
 }
-function tutupSheet() { $('#overlay').classList.remove('is-open'); }
+/* Kamera dimatikan DI SINI, bukan di tombol tutup pemindai saja. Lembar bisa
+   ditutup lewat tombol X, klik di luar, atau Escape — tiga jalan keluar, dan
+   kamera yang tetap menyala di salah satunya meninggalkan lampu indikator
+   hidup serta baterai terkuras tanpa ada yang tahu sebabnya. */
+function tutupSheet() {
+  if (TUTUP_SCAN) { try { TUTUP_SCAN(); } catch (e) {} TUTUP_SCAN = null; }
+  $('#overlay').classList.remove('is-open');
+}
 $('#sheetTutup').addEventListener('click', tutupSheet);
 $('#overlay').addEventListener('click', function (e) { if (e.target === $('#overlay')) tutupSheet(); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupSheet(); });
@@ -831,11 +917,21 @@ $('#sheetIsi').addEventListener('click', function (e) {
   var b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.lain) { tutupSheet(); ke(b.dataset.lain); }
+  /* != null, bukan truthiness: data-pel="" adalah "tanpa pelanggan", pilihan
+     yang sah dan harus bisa dipilih kembali. */
+  if (b.dataset.pel != null) {
+    PEL = b.dataset.pel
+      ? (PELANGGAN.filter(function (c) { return c.id === b.dataset.pel; })[0] || null)
+      : null;
+    tutupSheet();
+    gambarCart();
+    return;
+  }
   if (b.dataset.toko) {
     tutupSheet();
     TOKO = TOKOS.filter(function (t) { return t.store_id === b.dataset.toko; })[0];
     try { localStorage.setItem('digiuse-cuankasir-toko', TOKO.store_id); } catch (e2) {}
-    CART = []; IDEM = null;
+    CART = []; IDEM = null; PEL = null;
     diam(siapkanToko().then(function () { ke('beranda'); }));
   }
 });
@@ -920,9 +1016,14 @@ function gambarKatalog() {
           : 'Belum ada produk. Tambahkan dulu di menu Produk.') + '</p></div>';
     ikon(); return;
   }
+  /* Foto hanya digambar kalau toko ini MEMANG memakai foto. Katalog berisi 60
+     kotak abu-abu kosong lebih buruk daripada katalog tanpa foto sama sekali:
+     ia memakan tinggi layar dan mengecilkan tulisan yang justru dibaca kasir. */
+  var adaFoto = PRODUK.filter(function (p) { return !!p.image_url; }).length > 0;
   $('#kKatalog').innerHTML = list.slice(0, 60).map(function (p) {
     var habis = (+p.stock || 0) <= 0;
     return '<button class="ck-prod" data-tambah="' + duEsc(p.id) + '"' + (habis ? ' disabled' : '') + '>'
+      + (adaFoto ? fotoTag(p, '') : '')
       + '<b>' + duEsc(p.name) + '</b>'
       + '<span class="ck-harga">' + duRupiah(p.selling_price) + '</span>'
       + '<span class="du-small ' + (habis ? 'du-badge du-badge--danger' : 'du-faint') + '">'
@@ -953,6 +1054,20 @@ function tambahKeCart(id) {
   gambarCart();
 }
 
+/* Satu rumus baris, dipakai di keranjang, di lembar pembayaran, dan di
+   pemeriksaan sebelum kirim. Server menghitung ulang semuanya dari harga di
+   database — rumus di sini hanya supaya angka yang DILIHAT kasir sama dengan
+   angka yang nanti dipulangkan server. Kalau dua rumus ini berbeda, gejalanya
+   adalah total di struk yang tidak sama dengan total di layar bayar. */
+function brutoBaris(c) { return Math.round(c.harga * c.qty); }
+function netoBaris(c)  { return Math.max(0, brutoBaris(c) - (c.diskon || 0)); }
+function subtotalCart() {
+  return CART.reduce(function (a, c) { return a + netoBaris(c); }, 0);
+}
+function diskonTrx(sub) {
+  return Math.min(Math.max(parseInt(($('#kDiskon').value || '0').replace(/\D/g, ''), 10) || 0, 0), sub);
+}
+
 function gambarCart() {
   if (!CART.length) {
     $('#kCart').innerHTML = '<p class="du-muted du-small" style="padding:8px 0">Pilih produk di sebelah untuk mulai.</p>';
@@ -962,8 +1077,13 @@ function gambarCart() {
         + '<div class="ck-citem__body">'
         +   '<p class="du-row__title">' + duEsc(c.nama) + '</p>'
         +   '<p class="du-faint du-small" style="margin:3px 0 0">' + duRupiah(c.harga) + ' &times; ' + duQty(c.qty)
-        +   ' = <b class="du-muted">' + duRupiah(c.harga * c.qty) + '</b></p>'
+        +   (c.diskon ? ' &minus; ' + duRupiah(c.diskon) : '')
+        +   ' = <b class="du-muted">' + duRupiah(netoBaris(c)) + '</b></p>'
         + '</div>'
+        + '<button class="du-iconbtn du-iconbtn--plain" data-diskon="' + i + '"'
+        +   ' aria-label="Diskon item" title="Diskon item"'
+        +   (c.diskon ? ' style="color:var(--du-primary)"' : '') + '>'
+        +   '<i data-lucide="tag" class="du-icon du-icon--sm"></i></button>'
         + '<div class="ck-qty">'
         +   '<button data-kurang="' + i + '" aria-label="Kurangi">&minus;</button>'
         +   '<input inputmode="decimal" data-qty="' + i + '" value="' + duQty(c.qty) + '">'
@@ -973,21 +1093,103 @@ function gambarCart() {
         + '</div>';
     }).join('');
   }
-  var sub = CART.reduce(function (a, c) { return a + Math.round(c.harga * c.qty); }, 0);
-  var dis = Math.min(Math.max(parseInt(($('#kDiskon').value || '0').replace(/\D/g, ''), 10) || 0, 0), sub);
+  var sub = subtotalCart();
   $('#kSubtotal').textContent = duRupiah(sub);
-  $('#kTotal').textContent = duRupiah(sub - dis);
+  $('#kTotal').textContent = duRupiah(sub - diskonTrx(sub));
   $('#kBayar').disabled = !CART.length;
+  $('#kPelanggan').textContent = PEL ? PEL.name : 'Tanpa pelanggan';
   ikon();
 }
 
+/* ------------------------------------------------- diskon per item */
+function sheetDiskonItem(i) {
+  var c = CART[i];
+  if (!c) return;
+  var bruto = brutoBaris(c);
+  bukaSheet('Diskon ' + c.nama,
+    '<div class="ck-baris"><span class="du-muted">Harga baris</span><b>' + duRupiah(bruto) + '</b></div>'
+  + '<div class="ck-msg" id="diMsg"></div>'
+  + '<div class="du-field" style="margin-top:10px"><label class="du-label" for="diNilai">Potongan (Rp)</label>'
+  +   '<input class="du-input" id="diNilai" inputmode="numeric" value="' + (c.diskon || 0) + '">'
+  +   '<span class="du-hint">Potongan untuk baris ini saja, bukan per satuan. '
+  +   'Maksimal ' + duRupiah(bruto) + '.</span></div>'
+  + '<div style="display:flex;gap:8px">'
+  +   '<button class="du-btn du-btn--ghost" style="flex:1" id="diNol">Hapus diskon</button>'
+  +   '<button class="du-btn" style="flex:1" id="diSimpan">Simpan</button>'
+  + '</div>');
+
+  $('#diNol').addEventListener('click', function () {
+    CART[i].diskon = 0; tutupSheet(); gambarCart();
+  });
+  $('#diSimpan').addEventListener('click', function () {
+    var v = parseInt(($('#diNilai').value || '0').replace(/\D/g, ''), 10) || 0;
+    /* Dibatasi, bukan ditolak — sama seperti diskon transaksi di server.
+       Kasir yang mengetik 50.000 pada baris 48.000 bermaksud "gratiskan". */
+    CART[i].diskon = Math.min(v, brutoBaris(CART[i]));
+    tutupSheet();
+    gambarCart();
+  });
+}
+
+/* ------------------------------------------------- pelanggan keranjang */
+$('#kPelanggan').addEventListener('click', function () {
+  var daftar = PELANGGAN.slice(0, 200);
+  bukaSheet('Pelanggan',
+    (PELANGGAN.length > 12
+      ? '<div class="du-search" style="margin-bottom:10px"><i data-lucide="search" class="du-icon"></i>'
+        + '<input class="du-input" id="pelCari" placeholder="Cari nama atau nomor anggota" autocomplete="off"></div>'
+      : '')
+  + '<div class="du-list" id="pelDaftar">'
+  +   '<button class="du-row" style="border:0;background:none;width:100%;font-family:inherit;cursor:pointer;text-align:left" data-pel="">'
+  +     '<span class="du-row__icon"><i data-lucide="user-x" class="du-icon"></i></span>'
+  +     '<span class="du-row__body"><span class="du-row__title">Tanpa pelanggan</span></span>'
+  +     (PEL ? '' : '<span class="du-badge du-badge--info">Aktif</span>') + '</button>'
+  +   daftar.map(barisPilihPelanggan).join('')
+  + '</div>'
+  + (PELANGGAN.length ? '' : '<p class="du-hint" style="margin-top:10px">Belum ada pelanggan. '
+      + 'Tambahkan di menu Pelanggan.</p>'));
+
+  if ($('#pelCari')) $('#pelCari').addEventListener('input', function () {
+    var q = (this.value || '').trim().toLowerCase();
+    var l = PELANGGAN.filter(function (c) {
+      return !q || (c.name || '').toLowerCase().indexOf(q) >= 0
+                || (c.member_code || '').toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 200);
+    /* Hanya baris pelanggan yang digambar ulang; baris "Tanpa pelanggan"
+       dibiarkan supaya kasir selalu punya jalan membatalkan pilihan. */
+    var kosong = $('#pelDaftar').firstElementChild;
+    $('#pelDaftar').innerHTML = '';
+    $('#pelDaftar').appendChild(kosong);
+    $('#pelDaftar').insertAdjacentHTML('beforeend', l.map(barisPilihPelanggan).join(''));
+    ikon();
+  });
+});
+
+function barisPilihPelanggan(c) {
+  return '<button class="du-row" style="border:0;background:none;width:100%;font-family:inherit;cursor:pointer;text-align:left" data-pel="' + duEsc(c.id) + '">'
+    + '<span class="du-row__icon"><i data-lucide="user" class="du-icon"></i></span>'
+    + '<span class="du-row__body"><span class="du-row__title">' + duEsc(c.name) + '</span>'
+    + (c.member_code || c.phone
+        ? '<span class="du-row__meta">' + (c.member_code ? '<span class="du-chip">' + duEsc(c.member_code) + '</span>' : '')
+          + (c.phone ? '<span>' + duEsc(c.phone) + '</span>' : '') + '</span>'
+        : '')
+    + '</span>'
+    + (PEL && PEL.id === c.id ? '<span class="du-badge du-badge--info">Aktif</span>' : '')
+    + '</button>';
+}
+
 $('#kDiskon').addEventListener('input', gambarCart);
-$('#kKosong').addEventListener('click', function () { CART = []; IDEM = null; gambarCart(); });
+$('#kKosong').addEventListener('click', function () {
+  CART = []; IDEM = null; PEL = null; $('#kDiskon').value = '0'; gambarCart();
+});
 
 $('#kCart').addEventListener('click', function (e) {
   var b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.kurang != null) {
+  if (b.dataset.diskon != null) {
+    sheetDiskonItem(+b.dataset.diskon);
+    return;
+  } else if (b.dataset.kurang != null) {
     var i = +b.dataset.kurang;
     CART[i].qty = Math.max(0, CART[i].qty - 1);
     if (CART[i].qty === 0) CART.splice(i, 1);
@@ -1016,11 +1218,125 @@ $('#kCart').addEventListener('change', function (e) {
   gambarCart();
 });
 
+/* =====================================================================
+   PEMINDAI BARCODE LEWAT KAMERA
+
+   Memakai BarcodeDetector bawaan peramban, BUKAN pustaka pembaca dari CDN.
+   Alasannya dua: susunan app ini tanpa build step dan tanpa node_modules,
+   jadi setiap pustaka adalah satu berkas 200-300 KB yang harus diunduh
+   kasir di jaringan warung sebelum ia bisa memindai apa pun; dan pembaca
+   bawaan memakai dekoder sistem yang jauh lebih cepat di ponsel murah.
+
+   Harganya: BarcodeDetector belum ada di Safari/iOS. Di sana app TIDAK
+   berpura-pura — ia mengatakan apa yang tidak tersedia dan menunjuk dua
+   jalan yang tetap bekerja (pemindai USB/Bluetooth yang mengetik ke kotak
+   cari, atau mengetik barcode-nya). Tombol yang berputar tanpa pernah
+   membaca jauh lebih buruk daripada tombol yang berterus terang.
+   ===================================================================== */
+async function bukaPemindai(judul, onKode) {
+  var adaKamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  var adaBaca = (typeof window.BarcodeDetector === 'function');
+  var pakai = [];
+  if (adaBaca) {
+    var ingin = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'];
+    try {
+      var punya = await window.BarcodeDetector.getSupportedFormats();
+      pakai = ingin.filter(function (f) { return punya.indexOf(f) >= 0; });
+    } catch (e) { pakai = []; }
+  }
+  if (!adaKamera || !adaBaca || !pakai.length) {
+    bukaSheet(judul,
+      '<div class="ck-msg is-info" style="display:block">Peramban ini belum bisa membaca '
+      + 'barcode dari kamera.</div>'
+      + '<p class="du-muted du-small">Dua cara yang tetap bekerja:</p>'
+      + '<ul class="du-muted du-small" style="padding-left:18px;line-height:1.6">'
+      +   '<li>Pakai pemindai barcode USB atau Bluetooth. Alat itu mengetik angkanya '
+      +       'ke kotak cari, dan kotak cari sudah mencari berdasarkan barcode.</li>'
+      +   '<li>Ketik angka barcode-nya langsung di kotak cari.</li>'
+      + '</ul>'
+      + '<p class="du-hint">Pembaca kamera tersedia di Chrome Android dan Chrome/Edge '
+      + 'di laptop. Di iPhone dan iPad belum.</p>'
+      + '<button class="du-btn du-btn--ghost du-btn--block" id="scTutup" style="margin-top:12px">Tutup</button>');
+    $('#scTutup').addEventListener('click', tutupSheet);
+    return;
+  }
+
+  bukaSheet(judul,
+    '<div class="ck-scan"><video id="scVideo" playsinline muted></video><div class="ck-scan__bidik"></div></div>'
+  + '<div class="ck-msg is-info" id="scMsg" style="display:block;margin-top:12px">Arahkan kamera ke barcode.</div>'
+  + '<button class="du-btn du-btn--ghost du-btn--block" id="scTutup">Tutup</button>');
+  $('#scTutup').addEventListener('click', tutupSheet);
+
+  var stream = null, berhenti = false;
+  /* Dipasang SEBELUM getUserMedia selesai: orang yang menutup lembar selagi
+     izin kamera masih ditanyakan tetap harus mematikan kameranya, dan tanpa
+     penanda ini stream-nya tiba setelah tidak ada lagi yang memegangnya. */
+  TUTUP_SCAN = function () {
+    berhenti = true;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+  };
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } }
+    });
+  } catch (e) {
+    var m = $('#scMsg');
+    if (m) {
+      m.className = 'ck-msg is-err';
+      m.textContent = (e && e.name === 'NotAllowedError')
+        ? 'Izin kamera ditolak. Buka setelan situs di peramban dan izinkan kamera, lalu coba lagi.'
+        : 'Kamera tidak bisa dibuka. Periksa apakah ada app lain yang sedang memakainya.';
+    }
+    return;
+  }
+  if (berhenti) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+
+  var v = $('#scVideo');
+  if (!v) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+  v.srcObject = stream;
+  v.muted = true;
+  try { await v.play(); } catch (e) {}
+
+  var det = new window.BarcodeDetector({ formats: pakai });
+  /* 250 ms, bukan requestAnimationFrame. Membaca 60 kali per detik tidak
+     membuat barcode terbaca lebih cepat — ia hanya memanaskan ponsel dan
+     menghabiskan baterai di alat yang dipegang sepanjang hari. */
+  var tik = async function () {
+    if (berhenti) return;
+    try {
+      var hasil = await det.detect(v);
+      if (hasil && hasil.length) {
+        var kode = String(hasil[0].rawValue || '').trim();
+        if (kode) { tutupSheet(); onKode(kode); return; }
+      }
+    } catch (e) { /* frame gagal dibaca; coba frame berikutnya */ }
+    setTimeout(tik, 250);
+  };
+  tik();
+}
+
+$('#kScan').addEventListener('click', function () {
+  diam(bukaPemindai('Pindai barcode', function (kode) {
+    var p = PRODUK.filter(function (x) {
+      return x.is_active && (x.barcode || '') === kode;
+    })[0];
+    if (p) { tambahKeCart(p.id); duToast(p.name + ' ditambahkan'); return; }
+    /* Barcode tak dikenal TIDAK dibuang: ia dimasukkan ke kotak cari supaya
+       kasir melihat angkanya dan bisa langsung mencari produknya dengan nama,
+       atau menyalin angkanya ke produk yang benar nanti. */
+    $('#kCari').value = kode;
+    gambarKatalog();
+    duToast('Barcode ' + kode + ' belum terdaftar di produk mana pun', true);
+  }));
+});
+
 /* ----------------------------------------------------------- pembayaran */
 $('#kBayar').addEventListener('click', function () {
   if (!CART.length) return;
-  var sub = CART.reduce(function (a, c) { return a + Math.round(c.harga * c.qty); }, 0);
-  var dis = Math.min(Math.max(parseInt(($('#kDiskon').value || '0').replace(/\D/g, ''), 10) || 0, 0), sub);
+  var sub = subtotalCart();
+  var dis = diskonTrx(sub);
+  var disItem = CART.reduce(function (a, c) { return a + Math.min(c.diskon || 0, brutoBaris(c)); }, 0);
   var total = sub - dis;
   /* Kunci idempoten dibuat SEKALI per keranjang, bukan per penekanan tombol:
      itulah yang membuat klik ganda dan retry jaringan tidak pernah menjadi dua
@@ -1029,8 +1345,10 @@ $('#kBayar').addEventListener('click', function () {
     : String(Date.now()) + '-' + Math.random().toString(36).slice(2));
 
   bukaSheet('Pembayaran',
-    '<div class="ck-baris"><span class="du-muted">Subtotal</span><b>' + duRupiah(sub) + '</b></div>'
-  + (dis ? '<div class="ck-baris"><span class="du-muted">Diskon</span><b>&minus;' + duRupiah(dis) + '</b></div>' : '')
+    (PEL ? '<div class="ck-baris"><span class="du-muted">Pelanggan</span><b>' + duEsc(PEL.name) + '</b></div>' : '')
+  + (disItem ? '<div class="ck-baris"><span class="du-muted">Diskon item</span><b>&minus;' + duRupiah(disItem) + '</b></div>' : '')
+  + '<div class="ck-baris"><span class="du-muted">Subtotal</span><b>' + duRupiah(sub) + '</b></div>'
+  + (dis ? '<div class="ck-baris"><span class="du-muted">Diskon transaksi</span><b>&minus;' + duRupiah(dis) + '</b></div>' : '')
   + '<div class="ck-total" style="margin-bottom:14px"><span class="du-eyebrow">Total</span>'
   +   '<span class="du-num-md">' + duRupiah(total) + '</span></div>'
   + '<div class="ck-msg" id="byMsg"></div>'
@@ -1096,11 +1414,12 @@ async function selesaikan(btn) {
       }),
       p_payments: [{ method: metode, amount: nominal,
                      reference_number: ($('#byRef') && $('#byRef').value) || null }],
+      p_customer_id: PEL ? PEL.id : null,
       p_discount: diskon,
       p_notes: ($('#byCatatan').value || '').trim() || null,
       p_idem_key: IDEM
     });
-    CART = []; IDEM = null;
+    CART = []; IDEM = null; PEL = null;
     $('#kDiskon').value = '0';
     gambarCart();
     await muatMaster();
@@ -1176,6 +1495,77 @@ function tampilStruk(r, catatan) {
 }
 
 /* =====================================================================
+   FOTO PRODUK
+
+   Foto SELALU dikecilkan dan diubah ke JPEG di browser sebelum dikirim.
+   Tiga masalah selesai sekaligus: foto ponsel 4 MB tidak akan pernah lolos
+   batas 1 MB bucket; nama berkasnya selalu <toko>/<produk>.jpg sehingga
+   mengganti foto menimpa yang lama dan tidak meninggalkan berkas terlantar;
+   dan katalog kasir tidak lagi mengunduh 4 MB per produk di jaringan warung.
+   ===================================================================== */
+var FOTO_BARU = null;     /* Blob hasil pengecilan, menunggu disimpan */
+var FOTO_HAPUS = false;
+
+function kecilkanFoto(file) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) { reject(new Error('foto-tak-terbaca')); return; }
+      var s = Math.min(1, 800 / Math.max(w, h));
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * s));
+      cv.height = Math.max(1, Math.round(h * s));
+      var cx = cv.getContext('2d');
+      /* Latar putih dulu: PNG berlatar transparan yang langsung digambar ke
+         JPEG keluar berlatar HITAM, dan itu terlihat seperti foto rusak. */
+      cx.fillStyle = '#ffffff';
+      cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(function (b) {
+        if (!b) { reject(new Error('foto-tak-terbaca')); return; }
+        resolve(b);
+      }, 'image/jpeg', 0.82);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('foto-tak-terbaca')); };
+    img.src = url;
+  });
+}
+
+async function simpanFotoKeStorage(produkId, blob) {
+  var tk = await DUAuth.token();
+  if (!tk) throw new Error('no-session');
+  var jalur = TOKO.store_id + '/' + produkId + '.jpg';
+  var r = await fetch(window.DU.SB + '/storage/v1/object/du-produk/' + jalur, {
+    method: 'POST',
+    headers: {
+      apikey: window.DU.SBK, Authorization: 'Bearer ' + tk,
+      'Content-Type': 'image/jpeg', 'x-upsert': 'true'
+    },
+    body: blob
+  });
+  if (!r.ok) throw new Error('foto-gagal-diunggah');
+  return jalur;
+}
+
+async function hapusFotoDariStorage(jalur) {
+  var tk = await DUAuth.token();
+  if (!tk) return;
+  /* Kegagalan di sini SENGAJA ditelan. Kalau berkasnya tidak terhapus tetapi
+     image_url sudah dikosongkan, yang tertinggal hanyalah satu berkas tak
+     terpakai — bukan alasan untuk membatalkan penyimpanan produk yang sudah
+     benar dan membuat pemilik toko mengisi formulirnya lagi. */
+  try {
+    await fetch(window.DU.SB + '/storage/v1/object/du-produk/' + jalur, {
+      method: 'DELETE',
+      headers: { apikey: window.DU.SBK, Authorization: 'Bearer ' + tk }
+    });
+  } catch (e) {}
+}
+
+/* =====================================================================
    PRODUK
    ===================================================================== */
 var pFilter = 'aktif';
@@ -1208,10 +1598,12 @@ function gambarProduk() {
   $('#pTabel').innerHTML = list.map(function (p) {
     var tipis = (+p.min_stock > 0) && (+p.stock <= +p.min_stock);
     return '<tr>'
-      + '<td>' + duEsc(p.name)
-        + (p.sku ? ' <span class="du-chip">' + duEsc(p.sku) + '</span>' : '')
-        + (!p.is_active ? ' <span class="du-badge">Arsip</span>' : '')
-      + '</td>'
+      + '<td><span style="display:flex;align-items:center;gap:9px">'
+        + (p.image_url ? fotoTag(p, 'ck-foto--kecil') : '')
+        + '<span>' + duEsc(p.name)
+        +   (p.sku ? ' <span class="du-chip">' + duEsc(p.sku) + '</span>' : '')
+        +   (!p.is_active ? ' <span class="du-badge">Arsip</span>' : '')
+        + '</span></span></td>'
       + '<td data-label="Kategori">' + (duEsc(namaKategori(p.category_id)) || '<span class="du-faint">&ndash;</span>') + '</td>'
       + '<td data-label="Modal" class="is-num">' + duRupiah(p.cost_price) + '</td>'
       + '<td data-label="Jual" class="is-num">' + duRupiah(p.selling_price) + '</td>'
@@ -1226,6 +1618,7 @@ function gambarProduk() {
 
 $('#hdAksi').addEventListener('click', function () {
   if (this.dataset.aksi === 'produk-baru') sheetProduk(null);
+  else if (this.dataset.aksi === 'pelanggan-baru') diam(sheetPelanggan(null));
 });
 $('#pTabel').addEventListener('click', function (e) {
   var b = e.target.closest('[data-edit]'); if (!b) return;
@@ -1260,8 +1653,23 @@ function sheetProduk(p) {
   +   '<div class="du-field" style="flex:1"><label class="du-label" for="prSku">SKU <span class="du-faint">(opsional)</span></label>'
   +     '<input class="du-input" id="prSku" maxlength="40" value="' + duEsc(p ? (p.sku || '') : '') + '"></div>'
   +   '<div class="du-field" style="flex:1"><label class="du-label" for="prBar">Barcode <span class="du-faint">(opsional)</span></label>'
-  +     '<input class="du-input" id="prBar" maxlength="40" value="' + duEsc(p ? (p.barcode || '') : '') + '"></div>'
+  +     '<div style="display:flex;gap:6px">'
+  +       '<input class="du-input" id="prBar" maxlength="40" value="' + duEsc(p ? (p.barcode || '') : '') + '">'
+  +       '<button class="du-iconbtn" type="button" id="prScan" aria-label="Pindai barcode" title="Pindai barcode"><i data-lucide="scan-barcode" class="du-icon"></i></button>'
+  +     '</div></div>'
   + '</div>'
+  + '<div class="du-field"><span class="du-label">Foto <span class="du-faint">(opsional)</span></span>'
+  +   '<div id="prFotoKotak">' + fotoTag(p, 'ck-foto--besar') + '</div>'
+  +   '<input type="file" id="prFotoFile" accept="image/jpeg,image/png,image/webp" style="display:none">'
+  +   '<div style="display:flex;gap:8px;margin-top:8px">'
+  +     '<button class="du-btn du-btn--soft du-btn--sm" type="button" id="prFotoPilih" style="flex:1">'
+  +       ((p && p.image_url) ? 'Ganti foto' : 'Pilih foto') + '</button>'
+  +     ((p && p.image_url)
+        ? '<button class="du-btn du-btn--ghost du-btn--sm" type="button" id="prFotoHapus" style="flex:1">Hapus foto</button>'
+        : '')
+  +   '</div>'
+  +   '<span class="du-hint">Foto dikecilkan sendiri oleh app sebelum dikirim, '
+  +   'jadi memotret langsung dengan ponsel sudah cukup.</span></div>'
   + (baru
       ? '<div class="du-field"><label class="du-label" for="prStok">Stok awal</label>'
       +   '<input class="du-input" id="prStok" inputmode="decimal" value="0">'
@@ -1271,6 +1679,85 @@ function sheetProduk(p) {
   +   (baru ? 'Simpan produk' : 'Simpan perubahan') + '</button>'
   + (baru ? '' : '<button class="du-btn du-btn--ghost du-btn--block" id="prArsip" style="margin-top:8px">'
       + (p.is_active ? 'Arsipkan produk' : 'Aktifkan kembali') + '</button>'));
+
+  FOTO_BARU = null;
+  FOTO_HAPUS = false;
+
+  $('#prFotoPilih').addEventListener('click', function () { $('#prFotoFile').click(); });
+  $('#prFotoFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    diam(kecilkanFoto(f).then(function (blob) {
+      FOTO_BARU = blob;
+      FOTO_HAPUS = false;
+      /* Pratinjau dari Blob, bukan dari server: fotonya belum diunggah, dan
+         menunjukkan foto lama setelah orang memilih yang baru membuat mereka
+         memilih ulang berkas yang sama berkali-kali. */
+      var u = URL.createObjectURL(blob);
+      $('#prFotoKotak').innerHTML = '<img class="ck-foto ck-foto--besar" src="' + u + '" alt="">';
+      $('#prMsg').className = 'ck-msg is-info';
+      $('#prMsg').textContent = 'Foto siap. Tekan Simpan untuk mengirimnya.';
+    }).catch(function (e) {
+      $('#prMsg').className = 'ck-msg is-err';
+      $('#prMsg').textContent = 'Berkas itu tidak bisa dibaca sebagai gambar.';
+      throw e;
+    }));
+  });
+  if ($('#prFotoHapus')) $('#prFotoHapus').addEventListener('click', function () {
+    FOTO_BARU = null;
+    FOTO_HAPUS = true;
+    $('#prFotoKotak').innerHTML = fotoTag(null, 'ck-foto--besar');
+    $('#prMsg').className = 'ck-msg is-info';
+    $('#prMsg').textContent = 'Foto akan dihapus saat disimpan.';
+    ikon();
+  });
+  $('#prScan').addEventListener('click', function () {
+    /* Lembar produk ditutup oleh lembar pemindai (hanya ada satu lembar di
+       layar), jadi kodenya dibawa kembali lewat lembar produk yang digambar
+       ulang — isian yang sudah diketik dipertahankan secara manual. */
+    var simpanan = {
+      name: ($('#prNama').value || '').trim(),
+      category_id: $('#prKat').value || null,
+      cost_price: angkaDari('prModal'),
+      selling_price: angkaDari('prJual'),
+      unit: ($('#prUnit').value || 'pcs').trim(),
+      min_stock: desimalDari('prMin'),
+      sku: ($('#prSku').value || '').trim() || null,
+      barcode: ($('#prBar').value || '').trim() || null,
+      id: p ? p.id : null, is_active: p ? p.is_active : true,
+      image_url: p ? p.image_url : null, updated_at: p ? p.updated_at : null
+    };
+    /* Foto yang sudah dipilih tapi belum disimpan ikut dipertahankan.
+       sheetProduk() mengosongkan FOTO_BARU sebagai baris pertamanya, jadi
+       tanpa penyelamatan ini memindai barcode akan membuang foto yang baru
+       saja dipilih — tanpa pesan apa pun. */
+    var fotoSimpan = FOTO_BARU, hapusSimpan = FOTO_HAPUS;
+    diam(bukaPemindai('Pindai barcode', function (kode) {
+      simpanan.barcode = kode;
+      sheetProduk(p ? simpanan : null);
+      FOTO_BARU = fotoSimpan;
+      FOTO_HAPUS = hapusSimpan;
+      if (FOTO_BARU) {
+        $('#prFotoKotak').innerHTML = '<img class="ck-foto ck-foto--besar" src="'
+          + URL.createObjectURL(FOTO_BARU) + '" alt="">';
+      } else if (FOTO_HAPUS) {
+        $('#prFotoKotak').innerHTML = fotoTag(null, 'ck-foto--besar');
+      }
+      if (!p) {
+        /* Produk baru: sheetProduk(null) menggambar formulir kosong, jadi
+           isian yang sudah diketik dipulangkan satu per satu. */
+        $('#prNama').value = simpanan.name || '';
+        $('#prKat').value = simpanan.category_id || '';
+        $('#prModal').value = simpanan.cost_price;
+        $('#prJual').value = simpanan.selling_price;
+        $('#prUnit').value = simpanan.unit;
+        $('#prMin').value = simpanan.min_stock;
+        $('#prSku').value = simpanan.sku || '';
+      }
+      $('#prBar').value = kode;
+      duToast('Barcode ' + kode + ' terbaca');
+    }));
+  });
 
   $('#prSimpan').addEventListener('click', function () { diam(simpanProduk(this, baru)); });
   if (!baru) $('#prArsip').addEventListener('click', function () { diam(arsipProduk(p)); });
@@ -1316,16 +1803,47 @@ async function simpanProduk(btn, baru) {
           p_notes: 'stok awal saat produk dibuat', p_type: 'initial'
         });
       }
+      if (dibuat) await urusFoto(dibuat.id);
     } else {
       await DUAuth.api('du_products?id=eq.' + btn.dataset.id, {
         method: 'PATCH', body: JSON.stringify(body)
       });
+      await urusFoto(btn.dataset.id);
     }
     await muatMaster();
     tutupSheet();
     gambarProduk();
     duToast(baru ? 'Produk ditambahkan' : 'Produk diperbarui');
   } finally { btn.disabled = false; }
+}
+
+/* Foto diurus SETELAH baris produknya tersimpan, dan kegagalannya tidak
+   membatalkan penyimpanan itu. Produk dengan harga yang benar tetapi tanpa
+   foto masih bisa dijual; produk yang gagal tersimpan seluruhnya karena
+   unggahan gambar tersendat tidak bisa. */
+async function urusFoto(produkId) {
+  if (!produkId) return;
+  var jalur = TOKO.store_id + '/' + produkId + '.jpg';
+  try {
+    if (FOTO_BARU) {
+      await simpanFotoKeStorage(produkId, FOTO_BARU);
+      await DUAuth.api('du_products?id=eq.' + produkId, {
+        method: 'PATCH',
+        body: JSON.stringify({ image_url: jalur, updated_at: new Date().toISOString() })
+      });
+    } else if (FOTO_HAPUS) {
+      await DUAuth.api('du_products?id=eq.' + produkId, {
+        method: 'PATCH',
+        body: JSON.stringify({ image_url: null, updated_at: new Date().toISOString() })
+      });
+      await hapusFotoDariStorage(jalur);
+    }
+  } catch (e) {
+    duToast('Produk tersimpan, tetapi fotonya gagal dikirim. Coba ganti fotonya lagi.', true);
+  } finally {
+    FOTO_BARU = null;
+    FOTO_HAPUS = false;
+  }
 }
 
 async function arsipProduk(p) {
@@ -1342,6 +1860,246 @@ async function arsipProduk(p) {
   tutupSheet();
   gambarProduk();
   duToast(p.is_active ? 'Produk diarsipkan' : 'Produk diaktifkan');
+}
+
+/* =====================================================================
+   IMPOR PRODUK DARI CSV
+
+   Pembacaan berkas sepenuhnya di browser; yang dikirim ke server adalah
+   angka dan teks yang sudah bersih. "15.000" adalah urusan pembaca CSV di
+   sini, bukan urusan database — kalau database ikut menebak-nebak format
+   angka Indonesia, tidak ada satu tempat pun yang bisa dipercaya.
+   ===================================================================== */
+
+/* Pemisah ditebak dari baris pertama. Excel berlokal Indonesia menulis CSV
+   dengan titik koma, Excel berlokal Inggris dengan koma, dan keduanya akan
+   sampai ke sini. */
+function pisahCSV(teks) {
+  teks = String(teks || '').replace(/^﻿/, '');
+  var brsPertama = teks.split(/\r?\n/)[0] || '';
+  var pemisah = (brsPertama.split(';').length > brsPertama.split(',').length) ? ';' : ',';
+  var baris = [], sel = '', kini = [], dalamKutip = false;
+  for (var i = 0; i < teks.length; i++) {
+    var ch = teks[i];
+    if (dalamKutip) {
+      if (ch === '"') {
+        if (teks[i + 1] === '"') { sel += '"'; i++; }   /* "" di dalam kutip = satu " */
+        else dalamKutip = false;
+      } else sel += ch;
+      continue;
+    }
+    if (ch === '"') { dalamKutip = true; continue; }
+    if (ch === pemisah) { kini.push(sel); sel = ''; continue; }
+    if (ch === '\r') continue;
+    if (ch === '\n') { kini.push(sel); baris.push(kini); kini = []; sel = ''; continue; }
+    sel += ch;
+  }
+  kini.push(sel);
+  baris.push(kini);
+  return baris.filter(function (r) {
+    return r.some(function (s) { return String(s).trim() !== ''; });
+  });
+}
+
+/* Angka bergaya Indonesia. Kalau ada titik DAN koma, titik itu pemisah ribuan
+   dan koma itu desimal. Kalau hanya ada titik, bentuk 1.234.567 dibaca sebagai
+   ribuan dan 1.5 sebagai desimal — menebak salah di sini berarti harga jual
+   melenceng seribu kali, jadi aturannya dibuat eksplisit, bukan diserahkan ke
+   parseFloat. */
+function angkaID(s) {
+  s = String(s == null ? '' : s).trim();
+  if (!s) return null;
+  s = s.replace(/\s/g, '').replace(/^Rp/i, '');
+  var adaTitik = s.indexOf('.') >= 0, adaKoma = s.indexOf(',') >= 0;
+  if (adaTitik && adaKoma) s = s.replace(/\./g, '').replace(',', '.');
+  else if (adaKoma) s = s.replace(',', '.');
+  else if (adaTitik && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+
+var KOLOM_CSV = {
+  nama:     ['nama', 'nama produk', 'produk', 'name', 'product'],
+  sku:      ['sku', 'kode', 'kode produk', 'code'],
+  barcode:  ['barcode', 'barkode', 'bar code'],
+  kategori: ['kategori', 'category'],
+  modal:    ['modal', 'harga modal', 'hpp', 'harga beli', 'cost', 'cost price'],
+  jual:     ['jual', 'harga jual', 'harga', 'price', 'selling price'],
+  stok:     ['stok', 'stok awal', 'stock', 'qty', 'jumlah'],
+  min_stok: ['min_stok', 'min stok', 'stok minimum', 'stok min', 'minimum', 'min'],
+  satuan:   ['satuan', 'unit']
+};
+
+function petakanKolom(header) {
+  var peta = {};
+  header.forEach(function (h, i) {
+    var k = String(h || '').trim().toLowerCase();
+    for (var bidang in KOLOM_CSV) {
+      if (peta[bidang] == null && KOLOM_CSV[bidang].indexOf(k) >= 0) { peta[bidang] = i; return; }
+    }
+  });
+  return peta;
+}
+
+function bacaBarisCSV(baris, peta) {
+  var amb = function (b) { return peta[b] == null ? '' : String(baris[peta[b]] == null ? '' : baris[peta[b]]).trim(); };
+  var o = { nama: amb('nama'), sku: amb('sku'), barcode: amb('barcode'),
+            kategori: amb('kategori'), satuan: amb('satuan') };
+  /* Kolom angka yang KOSONG sengaja tidak dikirim. Di server, kolom yang tidak
+     ada berarti "jangan ubah" pada produk yang sudah ada — berbeda dari nol,
+     yang berarti "jadikan nol". Mengirim 0 untuk sel kosong akan menggratiskan
+     seluruh produk yang diperbarui tanpa kolom harga. */
+  ['modal', 'jual', 'stok', 'min_stok'].forEach(function (b) {
+    if (peta[b] == null) return;
+    var mentah = amb(b);
+    if (mentah === '') return;
+    o[b] = angkaID(mentah);
+  });
+  return o;
+}
+
+$('#btnImpor').addEventListener('click', function () {
+  bukaSheet('Impor produk dari CSV',
+    '<p class="du-muted du-small" style="margin-top:0">Satu baris satu produk. '
+  + 'Baris pertama harus berisi nama kolom.</p>'
+  + '<div class="du-card du-card--flush" style="margin-bottom:12px">'
+  +   '<table class="du-table"><thead><tr><th>Kolom</th><th>Isi</th></tr></thead><tbody>'
+  +     '<tr><td><b>nama</b></td><td>wajib</td></tr>'
+  +     '<tr><td>sku</td><td>kode produk, dipakai mencocokkan produk yang sudah ada</td></tr>'
+  +     '<tr><td>barcode</td><td>angka barcode</td></tr>'
+  +     '<tr><td>kategori</td><td>nama kategori; yang belum ada dibuatkan</td></tr>'
+  +     '<tr><td>modal</td><td>harga modal</td></tr>'
+  +     '<tr><td>jual</td><td>harga jual</td></tr>'
+  +     '<tr><td>stok</td><td>stok awal; hanya untuk produk baru</td></tr>'
+  +     '<tr><td>min_stok</td><td>batas stok menipis</td></tr>'
+  +     '<tr><td>satuan</td><td>pcs, kg, liter, &hellip;</td></tr>'
+  +   '</tbody></table></div>'
+  + '<div class="ck-msg" id="imMsg"></div>'
+  + '<input type="file" id="imFile" accept=".csv,text/csv,text/plain" style="display:none">'
+  + '<div style="display:flex;gap:8px">'
+  +   '<button class="du-btn du-btn--ghost" style="flex:1" id="imContoh">Unduh contoh</button>'
+  +   '<button class="du-btn" style="flex:1" id="imPilih">Pilih berkas CSV</button>'
+  + '</div>'
+  + '<div id="imHasil"></div>'
+  + '<p class="du-hint" style="margin-top:12px">Produk dicocokkan lewat SKU, lalu barcode, '
+  + 'lalu nama. Yang cocok <b>diperbarui</b>, yang tidak cocok dibuat baru. '
+  + 'Stok produk yang sudah ada <b>tidak pernah</b> diubah oleh impor — stok hanya '
+  + 'berubah dari menu Stok supaya riwayatnya lengkap.</p>');
+
+  $('#imPilih').addEventListener('click', function () { $('#imFile').click(); });
+  $('#imContoh').addEventListener('click', unduhContohCSV);
+  $('#imFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (f) diam(bacaBerkasImpor(f));
+  });
+});
+
+function unduhContohCSV() {
+  var baris = [
+    ['nama', 'sku', 'barcode', 'kategori', 'modal', 'jual', 'stok', 'min_stok', 'satuan'],
+    ['Beras Pandan Wangi 5 kg', 'BRS-5', '8991234567890', 'Bahan pokok', '62000', '68000', '20', '5', 'sak'],
+    ['Minyak Goreng 1 L', 'MYK-1', '8997654321098', 'Bahan pokok', '15500', '17500', '36', '12', 'pcs'],
+    ['Gula Pasir', 'GLA-1', '', 'Bahan pokok', '13000', '15000', '10,5', '3', 'kg']
+  ];
+  /* BOM + titik koma: tanpa keduanya, Excel berlokal Indonesia menaruh seluruh
+     baris di satu kolom dan huruf beraksen menjadi rusak. */
+  var csv = '﻿' + baris.map(function (r) {
+    return r.map(function (s) { return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';');
+  }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'contoh-produk-cuankasir.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function bacaBerkasImpor(file) {
+  var el = $('#imMsg'), hasil = $('#imHasil');
+  var galat = function (t) { el.className = 'ck-msg is-err'; el.innerHTML = t; hasil.innerHTML = ''; };
+  var teks = await file.text();
+  var baris = pisahCSV(teks);
+  if (baris.length < 2) { galat('Berkasnya kosong, atau hanya berisi baris nama kolom.'); return; }
+
+  var peta = petakanKolom(baris[0]);
+  if (peta.nama == null) {
+    galat('Tidak ada kolom <b>nama</b> di baris pertama. Yang terbaca: '
+      + duEsc(baris[0].join(' | ')) + '.');
+    return;
+  }
+  var data = baris.slice(1).map(function (r) { return bacaBarisCSV(r, peta); });
+  if (data.length > 500) {
+    galat('Berkas ini punya ' + data.length + ' baris. Batasnya 500 per impor — '
+      + 'pecah berkasnya, lalu impor satu per satu.');
+    return;
+  }
+
+  /* Angka yang gagal dibaca ditangkap DI SINI, bukan di server: pesan
+     "kolom jual bukan angka" tidak menolong kalau yang salah sebenarnya
+     "Rp 15.000,-" yang masih bisa diperbaiki di berkasnya. */
+  var rusak = [];
+  data.forEach(function (o, i) {
+    ['modal', 'jual', 'stok', 'min_stok'].forEach(function (b) {
+      if (b in o && (o[b] === null || isNaN(o[b]))) {
+        rusak.push({ baris: i + 2, sebab: 'Kolom ' + b + ' tidak terbaca sebagai angka' });
+      }
+    });
+  });
+  if (rusak.length) { galat(daftarGalatCSV(rusak)); return; }
+
+  el.className = 'ck-msg is-info';
+  el.innerHTML = '<b>' + data.length + ' baris</b> terbaca dan siap diimpor.';
+  hasil.innerHTML = '<div class="du-card du-card--flush" style="margin-top:12px">'
+    + '<table class="du-table"><thead><tr><th>Nama</th><th>SKU</th><th class="is-num">Jual</th><th class="is-num">Stok</th></tr></thead><tbody>'
+    + data.slice(0, 5).map(function (o) {
+        return '<tr><td>' + duEsc(o.nama || '<span class="du-faint">(kosong)</span>') + '</td>'
+          + '<td>' + duEsc(o.sku || '') + '</td>'
+          + '<td class="is-num">' + ('jual' in o ? duRupiah(o.jual) : '<span class="du-faint">&ndash;</span>') + '</td>'
+          + '<td class="is-num">' + ('stok' in o ? duQty(o.stok) : '<span class="du-faint">&ndash;</span>') + '</td></tr>';
+      }).join('')
+    + '</tbody></table></div>'
+    + (data.length > 5 ? '<p class="du-hint">Lima baris pertama ditampilkan sebagai contoh.</p>' : '')
+    + '<button class="du-btn du-btn--block" id="imKirim" style="margin-top:12px">Impor ' + data.length + ' baris</button>';
+
+  $('#imKirim').addEventListener('click', function () { diam(kirimImpor(this, data)); });
+}
+
+function daftarGalatCSV(list) {
+  return 'Impor dibatalkan; <b>tidak ada</b> yang tersimpan. Perbaiki baris berikut lalu coba lagi:'
+    + '<div class="ck-impor-galat"><ul style="padding-left:18px;margin:8px 0 0;line-height:1.6">'
+    + list.slice(0, 40).map(function (g) {
+        return '<li>Baris ' + g.baris + ': ' + duEsc(g.sebab) + '</li>';
+      }).join('')
+    + '</ul>' + (list.length > 40 ? '<p style="margin:6px 0 0">&hellip; dan ' + (list.length - 40) + ' lagi.</p>' : '')
+    + '</div>';
+}
+
+async function kirimImpor(btn, data) {
+  btn.disabled = true;
+  try {
+    var r = await DUAuth.rpc('du_products_import', {
+      p_store_id: TOKO.store_id, p_rows: data
+    });
+    if (!r.ok) {
+      /* Nomor baris dari server dihitung atas baris DATA; pengguna melihat
+         nomor baris berkas, yang punya header di baris 1. */
+      $('#imMsg').className = 'ck-msg is-err';
+      $('#imMsg').innerHTML = daftarGalatCSV((r.galat || []).map(function (g) {
+        return { baris: g.baris + 1, sebab: g.sebab };
+      }));
+      $('#imHasil').innerHTML = '';
+      return;
+    }
+    await muatMaster();
+    gambarProduk();
+    gambarKategori();
+    $('#imMsg').className = 'ck-msg is-ok';
+    $('#imMsg').innerHTML = '<b>' + r.dibuat + '</b> produk baru, <b>' + r.diubah
+      + '</b> diperbarui'
+      + (r.kategori_baru ? ', <b>' + r.kategori_baru + '</b> kategori baru dibuat' : '') + '.';
+    $('#imHasil').innerHTML = '<button class="du-btn du-btn--ghost du-btn--block" id="imSelesai" style="margin-top:12px">Selesai</button>';
+    $('#imSelesai').addEventListener('click', tutupSheet);
+    duToast('Impor selesai: ' + r.dibuat + ' baru, ' + r.diubah + ' diperbarui');
+  } finally { btn.disabled = false; }
 }
 
 /* =====================================================================
@@ -1590,6 +2348,170 @@ $('#lEkspor').addEventListener('click', function () {
   URL.revokeObjectURL(a.href);
   duToast('Laporan diunduh');
 });
+
+/* =====================================================================
+   PELANGGAN
+
+   Dipakai untuk mencatat belanja atas nama anggota koperasi (PRD bab 6.4).
+   Kasir boleh MEMILIH pelanggan saat checkout tetapi tidak boleh menambah
+   atau mengubahnya — sama seperti produk dan kategori, sesuai matriks hak
+   akses PRD bab 9.1. Itu bukan sekadar menyembunyikan tombol: kebijakan RLS
+   du_customers_* yang menolaknya.
+   ===================================================================== */
+$('#cCari').addEventListener('input', gambarPelanggan);
+
+function gambarPelanggan() {
+  var q = ($('#cCari').value || '').trim().toLowerCase();
+  var list = PELANGGAN.filter(function (c) {
+    if (!q) return true;
+    return (c.name || '').toLowerCase().indexOf(q) >= 0
+        || (c.member_code || '').toLowerCase().indexOf(q) >= 0
+        || (c.phone || '').toLowerCase().indexOf(q) >= 0;
+  });
+  if (!list.length) {
+    $('#cTabel').innerHTML = '<tr><td colspan="4"><span class="du-muted du-small">'
+      + (PELANGGAN.length ? 'Tidak ada pelanggan yang cocok.'
+         : (bolehKelola() ? 'Belum ada pelanggan. Tekan "Pelanggan baru" untuk menambah.'
+                          : 'Belum ada pelanggan.')) + '</span></td></tr>';
+    return;
+  }
+  $('#cTabel').innerHTML = list.map(function (c) {
+    return '<tr>'
+      + '<td>' + duEsc(c.name) + '</td>'
+      + '<td data-label="No. anggota">' + (duEsc(c.member_code || '') || '<span class="du-faint">&ndash;</span>') + '</td>'
+      + '<td data-label="Telepon">' + (duEsc(c.phone || '') || '<span class="du-faint">&ndash;</span>') + '</td>'
+      + '<td><button class="du-btn du-btn--sm du-btn--ghost" data-pelihat="' + duEsc(c.id) + '">'
+      +   (bolehKelola() ? 'Ubah' : 'Lihat') + '</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+$('#cTabel').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-pelihat]'); if (!b) return;
+  var c = PELANGGAN.filter(function (x) { return x.id === b.dataset.pelihat; })[0];
+  if (c) diam(sheetPelanggan(c));
+});
+
+async function sheetPelanggan(c) {
+  var baru = !c;
+  var bisaUbah = bolehKelola();
+  bukaSheet(baru ? 'Pelanggan baru' : (bisaUbah ? 'Ubah pelanggan' : c.name),
+    '<div class="ck-msg" id="plMsg"></div>'
+  + '<div class="du-field"><label class="du-label" for="plNama">Nama</label>'
+  +   '<input class="du-input" id="plNama" maxlength="120" value="' + duEsc(c ? c.name : '') + '"'
+  +   (bisaUbah ? '' : ' disabled') + '></div>'
+  + '<div style="display:flex;gap:10px">'
+  +   '<div class="du-field" style="flex:1"><label class="du-label" for="plKode">No. anggota <span class="du-faint">(opsional)</span></label>'
+  +     '<input class="du-input" id="plKode" maxlength="40" value="' + duEsc(c ? (c.member_code || '') : '') + '"'
+  +     (bisaUbah ? '' : ' disabled') + '></div>'
+  +   '<div class="du-field" style="flex:1"><label class="du-label" for="plTelepon">Telepon <span class="du-faint">(opsional)</span></label>'
+  +     '<input class="du-input" id="plTelepon" inputmode="tel" maxlength="30" value="' + duEsc(c ? (c.phone || '') : '') + '"'
+  +     (bisaUbah ? '' : ' disabled') + '></div>'
+  + '</div>'
+  + (bisaUbah
+      ? '<button class="du-btn du-btn--block" id="plSimpan" data-id="' + duEsc(c ? c.id : '') + '">'
+        + (baru ? 'Simpan pelanggan' : 'Simpan perubahan') + '</button>'
+        + (baru ? '' : '<button class="du-btn du-btn--ghost du-btn--block" id="plHapus" style="margin-top:8px">Hapus pelanggan</button>')
+      : '')
+  + (baru ? '' : '<div id="plRiwayat" style="margin-top:16px"></div>'));
+
+  if (bisaUbah) {
+    $('#plSimpan').addEventListener('click', function () { diam(simpanPelanggan(this, baru, c)); });
+    if (!baru) $('#plHapus').addEventListener('click', function () { diam(hapusPelanggan(c)); });
+  }
+  if (!baru) await muatRiwayatPelanggan(c);
+}
+
+async function muatRiwayatPelanggan(c) {
+  var el = $('#plRiwayat');
+  if (!el) return;
+  if (!bolehKelola()) {
+    /* Kasir hanya melihat transaksinya sendiri (kebijakan RLS), jadi angka
+       total apa pun yang digambar di sini akan salah bagi dirinya tanpa ada
+       yang menjelaskan sebabnya. Lebih baik tidak digambar. */
+    el.innerHTML = '<p class="du-hint">Riwayat belanja pelanggan hanya terlihat oleh '
+      + 'pemilik dan admin toko.</p>';
+    return;
+  }
+  el.innerHTML = '<p class="du-muted du-small">Memuat riwayat&hellip;</p>';
+  var rows = await DUAuth.api('du_transactions?select=invoice_number,created_at,total_amount,status'
+    + '&customer_id=eq.' + c.id + '&order=created_at.desc&limit=200');
+  var selesai = (rows || []).filter(function (t) { return t.status === 'completed'; });
+  var total = selesai.reduce(function (a, t) { return a + (+t.total_amount || 0); }, 0);
+  el.innerHTML = '<div class="du-section-head" style="margin-top:0">'
+    +   '<h2 class="du-h3">Riwayat belanja</h2></div>'
+    + (rows && rows.length
+        ? '<div class="ck-baris"><span class="du-muted">Total ' + selesai.length + ' transaksi</span>'
+          + '<b>' + duRupiah(total) + '</b></div>'
+          + '<div class="du-card du-card--flush" style="margin-top:8px"><table class="du-table">'
+          + '<thead><tr><th>Nota</th><th>Waktu</th><th class="is-num">Total</th></tr></thead><tbody>'
+          + rows.slice(0, 10).map(function (t) {
+              return '<tr><td>' + duEsc(t.invoice_number)
+                + (t.status === 'voided' ? ' <span class="du-badge du-badge--danger">Void</span>' : '') + '</td>'
+                + '<td data-label="Waktu">' + duTanggal(t.created_at) + '</td>'
+                + '<td data-label="Total" class="is-num">' + duRupiah(t.total_amount) + '</td></tr>';
+            }).join('')
+          + '</tbody></table></div>'
+          + (rows.length > 10 ? '<p class="du-hint">Sepuluh transaksi terbaru ditampilkan.</p>' : '')
+          /* Batas 200 disebutkan HANYA kalau benar-benar tercapai. Angka total
+             yang terpotong tanpa catatan adalah angka yang salah. */
+          + (rows.length >= 200 ? '<p class="du-hint">Totalnya dihitung dari 200 transaksi '
+              + 'terakhir pelanggan ini.</p>' : '')
+        : '<p class="du-muted du-small">Belum ada transaksi atas nama pelanggan ini.</p>');
+}
+
+async function simpanPelanggan(btn, baru, c) {
+  var nama = ($('#plNama').value || '').trim();
+  var el = $('#plMsg');
+  if (!nama) { el.className = 'ck-msg is-err'; el.textContent = 'Nama pelanggan wajib diisi.'; return; }
+  var body = {
+    store_id: TOKO.store_id,
+    name: nama,
+    member_code: ($('#plKode').value || '').trim() || null,
+    phone: ($('#plTelepon').value || '').trim() || null
+  };
+  btn.disabled = true;
+  try {
+    if (baru) {
+      await DUAuth.api('du_customers', { method: 'POST', body: JSON.stringify(body) });
+    } else {
+      await DUAuth.api('du_customers?id=eq.' + btn.dataset.id, {
+        method: 'PATCH', body: JSON.stringify(body)
+      });
+    }
+    await muatMaster();
+    /* Pelanggan yang sedang terpilih di keranjang ikut disegarkan supaya nama
+       di lembar pembayaran dan di struk bukan nama lama. */
+    if (!baru && PEL && PEL.id === c.id) {
+      PEL = PELANGGAN.filter(function (x) { return x.id === c.id; })[0] || null;
+    }
+    tutupSheet();
+    gambarPelanggan();
+    gambarCart();
+    duToast(baru ? 'Pelanggan ditambahkan' : 'Pelanggan diperbarui');
+  } catch (e) {
+    el.className = 'ck-msg is-err';
+    el.textContent = /duplicate key/.test(e.message)
+      ? 'Nomor anggota itu sudah dipakai pelanggan lain di toko ini.'
+      : pesanGalat(e.message);
+    throw e;
+  } finally { btn.disabled = false; }
+}
+
+async function hapusPelanggan(c) {
+  /* FK du_transactions.customer_id memakai ON DELETE SET NULL, jadi transaksi
+     lamanya TIDAK hilang — ia hanya kehilangan nama pelanggannya. Itu harus
+     dikatakan sebelum tombolnya ditekan, bukan ditemukan setelahnya. */
+  if (!confirm('Hapus ' + c.name + ' dari daftar pelanggan?\n\n'
+    + 'Transaksi yang sudah tercatat atas namanya tetap utuh, tetapi nama '
+    + 'pelanggannya hilang dari struk cetak ulang. Tidak bisa dibatalkan.')) return;
+  await DUAuth.api('du_customers?id=eq.' + c.id, { method: 'DELETE' });
+  await muatMaster();
+  tutupSheet();
+  gambarPelanggan();
+  gambarCart();
+  duToast(c.name + ' dihapus');
+}
 
 /* =====================================================================
    PENGATURAN
