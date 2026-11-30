@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id" data-theme="light">
 <head>
 <meta charset="utf-8">
@@ -12,7 +12,7 @@
 <style>
 /* =====================================================================
    Gaya khusus CuanKasir. Prefix ck- supaya tidak pernah bertabrakan dengan
-   komponen du-, dan semuanya dibangun dari token DigiUse â€” tidak ada nilai
+   komponen du-, dan semuanya dibangun dari token DigiUse — tidak ada nilai
    warna, radius, atau ukuran "liar" di berkas ini.
    ===================================================================== */
 .ck-gate{position:absolute; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:var(--du-bg); overflow-y:auto}
@@ -52,6 +52,15 @@
 .ck-total{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid var(--du-border); margin-top:4px}
 .ck-baris{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:13px; padding:3px 0}
 
+/* Logo DigiUse tidak muncul di dalam app — DigiUse merek induknya, bukan nama
+   app ini (lihat README). Tanpa logo, blok brand di sidebar tidak punya apa pun
+   untuk digambar pada rail 72px, karena di lebar itu design system memang
+   menyembunyikan teksnya dan hanya menyisakan ikon. Jadi bloknya ikut
+   disembunyikan sampai sidebar cukup lebar untuk memuat namanya, dan menunya
+   naik ke atas alih-alih menyisakan lubang kosong. */
+.du-side__brand{display:none}
+@container du (min-width:1024px){ .du-side__brand{display:flex} }
+
 /* Tombol aksi halaman ("Produk baru", "Pelanggan baru") berbagi satu baris
    dengan judul dan tombol ikon di ponsel, jadi paddingnya dirapatkan di sana.
    Dirapatkan, BUKAN disembunyikan: di bawah 640px tidak ada menu samping, jadi
@@ -65,7 +74,7 @@
   /* Di bawah 640px, design system mengubah tabel menjadi kartu bertumpuk dan
      memberi setiap sel text-align:right supaya nilainya berhadapan dengan
      labelnya. Kolom pertama tidak punya label, jadi aturan itu membuat
-     teksnya rata kanan begitu ia cukup panjang untuk membungkus â€” nama produk
+     teksnya rata kanan begitu ia cukup panjang untuk membungkus — nama produk
      satu baris terlihat benar, pesan "belum ada ..." dua baris terlihat
      seperti salah tata letak. Dikembalikan ke rata kiri di sini saja, bukan
      di digiuse-ui.css yang disalin apa adanya dari design system. */
@@ -73,7 +82,7 @@
 }
 
 /* Foto produk. Ukurannya dipatok supaya katalog tidak melompat-lompat saat
-   gambar datang satu per satu â€” tata letak yang bergeser di tengah antrean
+   gambar datang satu per satu — tata letak yang bergeser di tengah antrean
    membuat kasir menekan produk yang salah. */
 .ck-foto{width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:var(--du-r-sm);
   background:var(--du-surface-2); display:block}
@@ -111,26 +120,12 @@
 </head>
 <body style="margin:0">
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><linearGradient id="du-logo-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#6AA8FF"/></linearGradient></defs>
-  <symbol id="du-logo" viewBox="0 0 100 100">
-    <path style="fill:var(--du-logo-ink,#1A1F36)" d="M24 12H54c22 0 38 17 38 38S76 88 54 88H44V72h10c12 0 21-10 21-22S66 28 54 28H40z"/>
-    <rect x="44" y="38" width="12" height="50" style="fill:var(--du-logo-ink,#1A1F36)"/>
-    <path style="fill:var(--du-logo-ink,#1A1F36)" d="M56 41l12 9-12 9z"/>
-    <path fill="url(#du-logo-grad)" d="M22 88 44 66v22z"/>
-    <rect x="6" y="34" width="12" height="12" rx="2.5" fill="#2F6BFF"/>
-    <rect x="21" y="47" width="14" height="14" rx="2.5" fill="#4D8BFF"/>
-    <rect x="9" y="64" width="10" height="10" rx="2.5" fill="#2F6BFF"/>
-  </symbol>
-</svg>
-
 <div class="du-root">
 
   <!-- ============ GERBANG MASUK / DAFTAR ============ -->
   <div class="ck-gate" id="gate">
     <div class="ck-gate__box">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;font-weight:800;font-size:17px;letter-spacing:-.025em">
-        <svg width="30" height="30" aria-hidden="true"><use href="#du-logo"/></svg>
         <span>CuanKasir</span>
       </div>
       <div class="du-card">
@@ -222,7 +217,7 @@
 
       <aside class="du-side">
         <div class="du-side__brand">
-          <svg aria-hidden="true"><use href="#du-logo"/></svg><span>CuanKasir</span>
+          <span>CuanKasir</span>
         </div>
         <p class="du-side__label">Menu</p>
         <button class="du-nav-item is-active" data-ke="beranda" aria-label="Beranda"><i data-lucide="house" class="du-icon"></i><span>Beranda</span></button>
@@ -412,7 +407,7 @@
             </div>
             <p class="du-hint" style="margin-top:10px">
               Pelanggan dipakai untuk mencatat belanja atas nama anggota koperasi.
-              Mengisinya tidak wajib â€” penjualan tetap bisa dicatat tanpa pelanggan.
+              Mengisinya tidak wajib — penjualan tetap bisa dicatat tanpa pelanggan.
             </p>
           </section>
 
@@ -589,7 +584,7 @@
 <script>
 'use strict';
 /* =====================================================================
-   CuanKasir â€” satu berkas, tanpa framework.
+   CuanKasir — satu berkas, tanpa framework.
    Semua tulis-menulis transaksi dan stok lewat RPC; tidak ada satu pun
    kebijakan RLS yang mengizinkan klien menulisnya langsung.
    ===================================================================== */
@@ -660,7 +655,7 @@ function pesanGate(teks, jenis) {
   el.className = 'ck-msg is-' + (jenis || 'err');
   el.innerHTML = teks;
 }
-/* CATATAN URUTAN: setModeGate MENYEMBUNYIKAN kotak pesan â€” itu memang gunanya
+/* CATATAN URUTAN: setModeGate MENYEMBUNYIKAN kotak pesan — itu memang gunanya
    saat orang berpindah tab. Jadi panggil setModeGate() DULU, baru pesanGate().
    Urutan terbalik akan menghapus pesan yang baru saja ditulis, dan gejalanya
    persis seperti pesan yang tidak pernah dibuat. */
@@ -736,7 +731,7 @@ $('#lockPeriksa').addEventListener('click', function () { diam(mulai()); });
 $('#obKeluar').addEventListener('click', function () { DUAuth.keluar(); });
 
 /* =====================================================================
-   MULAI â€” urutannya: sesi â†’ akses â†’ toko â†’ app
+   MULAI — urutannya: sesi → akses → toko → app
    ===================================================================== */
 async function mulai() {
   if (!window.DU.siap()) {
@@ -760,7 +755,7 @@ async function mulai() {
 
   TOKOS = await DUAuth.rpc('du_my_stores', {});
   if (!TOKOS.length) {
-    /* Pembeli belum punya toko â†’ onboarding. Kasir yang belum dimasukkan ke toko
+    /* Pembeli belum punya toko → onboarding. Kasir yang belum dimasukkan ke toko
        mana pun melihat layar yang sama tetapi tidak bisa membuat toko, jadi
        pesannya harus membedakan keduanya. */
     hanya('onboard');
@@ -816,7 +811,7 @@ async function muatMaster() {
   PELANGGAN = await DUAuth.api('du_customers?select=*&store_id=eq.' + sid + '&order=name.asc');
   /* Pelanggan yang terpilih bisa saja sudah dihapus oleh admin lain sementara
      keranjang masih terbuka. Membiarkannya terpilih akan membuat checkout
-     ditolak "pelanggan-bukan-milik-toko" â€” galat yang benar tapi tidak bisa
+     ditolak "pelanggan-bukan-milik-toko" — galat yang benar tapi tidak bisa
      dijelaskan kepada kasir yang sedang melayani. */
   if (PEL && !PELANGGAN.filter(function (c) { return c.id === PEL.id; }).length) PEL = null;
 }
@@ -827,7 +822,7 @@ async function muatMaster() {
 function fotoURL(p) {
   if (!p || !p.image_url) return '';
   /* ?v= dari updated_at. Tanpa itu, foto yang baru diganti tetap menampilkan
-     gambar lama sampai cache peramban kedaluwarsa â€” dan gejalanya terlihat
+     gambar lama sampai cache peramban kedaluwarsa — dan gejalanya terlihat
      persis seperti unggahan yang gagal. Setiap penyimpanan produk menaikkan
      updated_at, jadi penanda ini selalu ikut berubah. */
   var v = p.updated_at ? ('?v=' + encodeURIComponent(String(p.updated_at).slice(0, 19))) : '';
@@ -857,7 +852,7 @@ function ke(v) {
   $('#hdJudul').textContent = JUDUL[v] || v;
   $('#hdSub').textContent = TOKO ? TOKO.nama : '';
   /* Tombol aksi halaman ada di header dan terlihat di SEMUA lebar. Sebelumnya
-     ia berkelas du-hide-phone, yang menyembunyikannya di bawah 640px â€” persis
+     ia berkelas du-hide-phone, yang menyembunyikannya di bawah 640px — persis
      satu-satunya lebar tempat tidak ada menu samping. Akibatnya di ponsel tidak
      ada jalan sama sekali untuk menambah produk atau pelanggan. */
   var aksi = $('#hdAksi');
@@ -918,7 +913,7 @@ function bukaSheet(judul, html) {
   ikon();
 }
 /* Kamera dimatikan DI SINI, bukan di tombol tutup pemindai saja. Lembar bisa
-   ditutup lewat tombol X, klik di luar, atau Escape â€” tiga jalan keluar, dan
+   ditutup lewat tombol X, klik di luar, atau Escape — tiga jalan keluar, dan
    kamera yang tetap menyala di salah satunya meninggalkan lampu indikator
    hidup serta baterai terkuras tanpa ada yang tahu sebabnya. */
 function tutupSheet() {
@@ -959,9 +954,9 @@ $('#sheetIsi').addEventListener('click', function (e) {
    ===================================================================== */
 async function muatBeranda() {
   var d = await DUAuth.rpc('du_dashboard', { p_store_id: TOKO.store_id });
-  $('#dbOmzet').textContent = duRupiah(d.omzet_hari_ini).replace('Rp ', 'RpÂ ');
+  $('#dbOmzet').textContent = duRupiah(d.omzet_hari_ini).replace('Rp ', 'Rp ');
   $('#dbNota').textContent = duAngka(d.transaksi_hari_ini);
-  $('#dbLaba').textContent = d.laba_hari_ini == null ? 'â€“' : duRupiah(d.laba_hari_ini);
+  $('#dbLaba').textContent = d.laba_hari_ini == null ? '–' : duRupiah(d.laba_hari_ini);
   $('#dbTipis').textContent = duAngka((d.stok_menipis || []).length);
   $('#dbOmzetSub').textContent = d.transaksi_hari_ini
     ? duAngka(d.transaksi_hari_ini) + ' transaksi hari ini'
@@ -974,7 +969,7 @@ async function muatBeranda() {
   var rata = hari.length ? jml / hari.length : 0;
   var rasio = rata > 0 ? (+d.omzet_hari_ini || 0) / rata : 0;
   duRing($('#dbRing'), Math.min(rasio, 1));
-  $('#dbRingTeks').textContent = rata > 0 ? Math.round(rasio * 100) + '%' : 'â€“';
+  $('#dbRingTeks').textContent = rata > 0 ? Math.round(rasio * 100) + '%' : '–';
 
   var maks = Math.max.apply(null, hari.map(function (x) { return +x.omzet || 0; }).concat([1]));
   $('#dbBars').innerHTML = hari.length ? hari.map(function (x, i) {
@@ -1074,7 +1069,7 @@ function tambahKeCart(id) {
 
 /* Satu rumus baris, dipakai di keranjang, di lembar pembayaran, dan di
    pemeriksaan sebelum kirim. Server menghitung ulang semuanya dari harga di
-   database â€” rumus di sini hanya supaya angka yang DILIHAT kasir sama dengan
+   database — rumus di sini hanya supaya angka yang DILIHAT kasir sama dengan
    angka yang nanti dipulangkan server. Kalau dua rumus ini berbeda, gejalanya
    adalah total di struk yang tidak sama dengan total di layar bayar. */
 function brutoBaris(c) { return Math.round(c.harga * c.qty); }
@@ -1141,7 +1136,7 @@ function sheetDiskonItem(i) {
   });
   $('#diSimpan').addEventListener('click', function () {
     var v = parseInt(($('#diNilai').value || '0').replace(/\D/g, ''), 10) || 0;
-    /* Dibatasi, bukan ditolak â€” sama seperti diskon transaksi di server.
+    /* Dibatasi, bukan ditolak — sama seperti diskon transaksi di server.
        Kasir yang mengetik 50.000 pada baris 48.000 bermaksud "gratiskan". */
     CART[i].diskon = Math.min(v, brutoBaris(CART[i]));
     tutupSheet();
@@ -1244,7 +1239,7 @@ $('#kCart').addEventListener('change', function (e) {
    1. BarcodeDetector bawaan peramban (Chrome/Edge Android dan laptop).
       Dekoder sistem: cepat, tanpa unduhan, hemat baterai.
    2. ZXing dari CDN, 96 KB terkompresi, untuk peramban yang belum punya
-      BarcodeDetector â€” terutama Safari di iPhone dan iPad.
+      BarcodeDetector — terutama Safari di iPhone dan iPad.
 
    Pustaka cadangan itu dimuat MALAS: hanya saat tombol pindai ditekan, dan
    hanya di peramban yang membutuhkannya. Memuatnya di setiap pembukaan app
@@ -1328,7 +1323,7 @@ async function buatPembaca() {
 /* Hanya bagian tengah frame yang dibaca, kira-kira sebesar kotak bidik yang
    terlihat. Dua manfaat: dekode jauh lebih cepat di ponsel lama (yang penting
    untuk jalur ZXing), dan barcode tetangga di rak sebelah tidak ikut terbaca.
-   Potongannya sengaja sedikit LEBIH LEBAR daripada kotak yang digambar â€”
+   Potongannya sengaja sedikit LEBIH LEBAR daripada kotak yang digambar —
    orang membidik dengan longgar, dan ditolak karena meleset dua milimeter
    adalah kegagalan yang tidak bisa dijelaskan. */
 function potongFrame(v, cv) {
@@ -1415,7 +1410,7 @@ async function bukaPemindai(judul, onKode) {
   v.setAttribute('playsinline', '');
   try { await v.play(); } catch (e) {}
 
-  pesan('Menyiapkan pembaca barcodeâ€¦');
+  pesan('Menyiapkan pembaca barcode…');
   var pembaca;
   try {
     pembaca = await pembacaJanji;
@@ -1439,7 +1434,7 @@ async function bukaPemindai(judul, onKode) {
       }
     } catch (e) { /* frame ini gagal dibaca; coba frame berikutnya */ }
     /* Jeda, bukan requestAnimationFrame. Membaca 60 kali per detik tidak
-       membuat barcode terbaca lebih cepat â€” ia hanya memanaskan ponsel dan
+       membuat barcode terbaca lebih cepat — ia hanya memanaskan ponsel dan
        menghabiskan baterai di alat yang dipegang sepanjang hari. */
     setTimeout(tik, pembaca.jeda);
   };
@@ -1450,7 +1445,7 @@ async function bukaPemindai(judul, onKode) {
    salah satu dari dua bentuk itu tergantung peramban dan alatnya: ZXing
    memulangkan 12 digit tanpa nol depannya, pembaca bawaan sering memulangkan
    13 digit utuh. Toko menyimpan satu bentuk saja. Tanpa penyetaraan ini,
-   barcode yang sama akan "tidak terdaftar" di separuh perangkat â€” dan yang
+   barcode yang sama akan "tidak terdaftar" di separuh perangkat — dan yang
    disalahkan adalah kameranya.
 
    Ini ketahuan saat menguji dekoder dengan gambar EAN-13 yang dibuat
@@ -1559,7 +1554,7 @@ async function selesaikan(btn) {
       p_store_id: TOKO.store_id,
       p_items: CART.map(function (c) {
         /* Hanya APA dan BERAPA BANYAK. Harga dibaca server dari baris produk
-           yang dikunci â€” kalau harga ikut dikirim dari sini, siapa pun yang
+           yang dikunci — kalau harga ikut dikirim dari sini, siapa pun yang
            membuka DevTools bisa membeli apa saja seharga Rp 1. */
         return { product_id: c.id, quantity: c.qty, discount_amount: c.diskon || 0 };
       }),
@@ -1706,7 +1701,7 @@ async function hapusFotoDariStorage(jalur) {
   if (!tk) return;
   /* Kegagalan di sini SENGAJA ditelan. Kalau berkasnya tidak terhapus tetapi
      image_url sudah dikosongkan, yang tertinggal hanyalah satu berkas tak
-     terpakai â€” bukan alasan untuk membatalkan penyimpanan produk yang sudah
+     terpakai — bukan alasan untuk membatalkan penyimpanan produk yang sudah
      benar dan membuat pemilik toko mengisi formulirnya lagi. */
   try {
     await fetch(window.DU.SB + '/storage/v1/object/du-produk/' + jalur, {
@@ -1865,7 +1860,7 @@ function sheetProduk(p) {
   $('#prScan').addEventListener('click', function () {
     /* Lembar produk ditutup oleh lembar pemindai (hanya ada satu lembar di
        layar), jadi kodenya dibawa kembali lewat lembar produk yang digambar
-       ulang â€” isian yang sudah diketik dipertahankan secara manual. */
+       ulang — isian yang sudah diketik dipertahankan secara manual. */
     var simpanan = {
       name: ($('#prNama').value || '').trim(),
       category_id: $('#prKat').value || null,
@@ -1881,7 +1876,7 @@ function sheetProduk(p) {
     /* Foto yang sudah dipilih tapi belum disimpan ikut dipertahankan.
        sheetProduk() mengosongkan FOTO_BARU sebagai baris pertamanya, jadi
        tanpa penyelamatan ini memindai barcode akan membuang foto yang baru
-       saja dipilih â€” tanpa pesan apa pun. */
+       saja dipilih — tanpa pesan apa pun. */
     var fotoSimpan = FOTO_BARU, hapusSimpan = FOTO_HAPUS;
     diam(bukaPemindai('Pindai barcode', function (kode) {
       simpanan.barcode = kode;
@@ -2018,7 +2013,7 @@ async function arsipProduk(p) {
 
    Pembacaan berkas sepenuhnya di browser; yang dikirim ke server adalah
    angka dan teks yang sudah bersih. "15.000" adalah urusan pembaca CSV di
-   sini, bukan urusan database â€” kalau database ikut menebak-nebak format
+   sini, bukan urusan database — kalau database ikut menebak-nebak format
    angka Indonesia, tidak ada satu tempat pun yang bisa dipercaya.
    ===================================================================== */
 
@@ -2026,7 +2021,7 @@ async function arsipProduk(p) {
    dengan titik koma, Excel berlokal Inggris dengan koma, dan keduanya akan
    sampai ke sini. */
 function pisahCSV(teks) {
-  teks = String(teks || '').replace(/^ï»¿/, '');
+  teks = String(teks || '').replace(/^﻿/, '');
   var brsPertama = teks.split(/\r?\n/)[0] || '';
   var pemisah = (brsPertama.split(';').length > brsPertama.split(',').length) ? ';' : ',';
   var baris = [], sel = '', kini = [], dalamKutip = false;
@@ -2054,7 +2049,7 @@ function pisahCSV(teks) {
 
 /* Angka bergaya Indonesia. Kalau ada titik DAN koma, titik itu pemisah ribuan
    dan koma itu desimal. Kalau hanya ada titik, bentuk 1.234.567 dibaca sebagai
-   ribuan dan 1.5 sebagai desimal â€” menebak salah di sini berarti harga jual
+   ribuan dan 1.5 sebagai desimal — menebak salah di sini berarti harga jual
    melenceng seribu kali, jadi aturannya dibuat eksplisit, bukan diserahkan ke
    parseFloat. */
 function angkaID(s) {
@@ -2097,7 +2092,7 @@ function bacaBarisCSV(baris, peta) {
   var o = { nama: amb('nama'), sku: amb('sku'), barcode: amb('barcode'),
             kategori: amb('kategori'), satuan: amb('satuan') };
   /* Kolom angka yang KOSONG sengaja tidak dikirim. Di server, kolom yang tidak
-     ada berarti "jangan ubah" pada produk yang sudah ada â€” berbeda dari nol,
+     ada berarti "jangan ubah" pada produk yang sudah ada — berbeda dari nol,
      yang berarti "jadikan nol". Mengirim 0 untuk sel kosong akan menggratiskan
      seluruh produk yang diperbarui tanpa kolom harga. */
   ['modal', 'jual', 'stok', 'min_stok'].forEach(function (b) {
@@ -2134,7 +2129,7 @@ $('#btnImpor').addEventListener('click', function () {
   + '<div id="imHasil"></div>'
   + '<p class="du-hint" style="margin-top:12px">Produk dicocokkan lewat SKU, lalu barcode, '
   + 'lalu nama. Yang cocok <b>diperbarui</b>, yang tidak cocok dibuat baru. '
-  + 'Stok produk yang sudah ada <b>tidak pernah</b> diubah oleh impor â€” stok hanya '
+  + 'Stok produk yang sudah ada <b>tidak pernah</b> diubah oleh impor — stok hanya '
   + 'berubah dari menu Stok supaya riwayatnya lengkap.</p>');
 
   $('#imPilih').addEventListener('click', function () { $('#imFile').click(); });
@@ -2154,7 +2149,7 @@ function unduhContohCSV() {
   ];
   /* BOM + titik koma: tanpa keduanya, Excel berlokal Indonesia menaruh seluruh
      baris di satu kolom dan huruf beraksen menjadi rusak. */
-  var csv = 'ï»¿' + baris.map(function (r) {
+  var csv = '﻿' + baris.map(function (r) {
     return r.map(function (s) { return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';');
   }).join('\r\n');
   var a = document.createElement('a');
@@ -2179,7 +2174,7 @@ async function bacaBerkasImpor(file) {
   }
   var data = baris.slice(1).map(function (r) { return bacaBarisCSV(r, peta); });
   if (data.length > 500) {
-    galat('Berkas ini punya ' + data.length + ' baris. Batasnya 500 per impor â€” '
+    galat('Berkas ini punya ' + data.length + ' baris. Batasnya 500 per impor — '
       + 'pecah berkasnya, lalu impor satu per satu.');
     return;
   }
@@ -2405,7 +2400,7 @@ async function lihatTrx(id) {
 async function voidTrx(r) {
   var alasan = prompt('Batalkan nota ' + r.invoice + ' (' + duRupiah(r.total) + ')?\n\n'
     + 'Stok barangnya akan dikembalikan, dan nota ini keluar dari omzet serta laporan laba. '
-    + 'Nota tidak dihapus â€” statusnya jadi "dibatalkan" dan tercatat di audit.\n\n'
+    + 'Nota tidak dihapus — statusnya jadi "dibatalkan" dan tercatat di audit.\n\n'
     + 'Alasan pembatalan:');
   if (alasan === null) return;
   if (alasan.trim().length < 3) { duToast('Alasannya wajib, minimal 3 huruf.', true); return; }
@@ -2442,9 +2437,9 @@ async function muatLaporan() {
     p_store_id: TOKO.store_id, p_dari: iso(dari), p_sampai: iso(sampai)
   });
 
-  $('#lOmzet').textContent = duRupiah(LAP.omzet).replace('Rp ', 'RpÂ ');
+  $('#lOmzet').textContent = duRupiah(LAP.omzet).replace('Rp ', 'Rp ');
   $('#lPeriode').textContent = duTanggal(LAP.dari + 'T00:00:00', { day: 'numeric', month: 'short' })
-    + ' â€“ ' + duTanggal(LAP.sampai + 'T00:00:00', { day: 'numeric', month: 'short' });
+    + ' – ' + duTanggal(LAP.sampai + 'T00:00:00', { day: 'numeric', month: 'short' });
   $('#lTrx').textContent = duAngka(LAP.transaksi);
   $('#lVoid').textContent = LAP.void ? duAngka(LAP.void) + ' dibatalkan' : 'tidak ada yang dibatalkan';
   $('#lHpp').textContent = duRupiah(LAP.hpp);
@@ -2486,7 +2481,7 @@ $('#lEkspor').addEventListener('click', function () {
   baris.push(['Laba kotor', LAP.laba_kotor]);
   baris.push(['Transaksi', LAP.transaksi]);
   baris.push(['Dibatalkan', LAP['void']]);
-  var csv = 'ï»¿' + baris.map(function (r) {
+  var csv = '﻿' + baris.map(function (r) {
     return r.map(function (sel) {
       var s = String(sel == null ? '' : sel);
       return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -2505,7 +2500,7 @@ $('#lEkspor').addEventListener('click', function () {
 
    Dipakai untuk mencatat belanja atas nama anggota koperasi (PRD bab 6.4).
    Kasir boleh MEMILIH pelanggan saat checkout tetapi tidak boleh menambah
-   atau mengubahnya â€” sama seperti produk dan kategori, sesuai matriks hak
+   atau mengubahnya — sama seperti produk dan kategori, sesuai matriks hak
    akses PRD bab 9.1. Itu bukan sekadar menyembunyikan tombol: kebijakan RLS
    du_customers_* yang menolaknya.
    ===================================================================== */
@@ -2651,7 +2646,7 @@ async function simpanPelanggan(btn, baru, c) {
 
 async function hapusPelanggan(c) {
   /* FK du_transactions.customer_id memakai ON DELETE SET NULL, jadi transaksi
-     lamanya TIDAK hilang â€” ia hanya kehilangan nama pelanggannya. Itu harus
+     lamanya TIDAK hilang — ia hanya kehilangan nama pelanggannya. Itu harus
      dikatakan sebelum tombolnya ditekan, bukan ditemukan setelahnya. */
   if (!confirm('Hapus ' + c.name + ' dari daftar pelanggan?\n\n'
     + 'Transaksi yang sudah tercatat atas namanya tetap utuh, tetapi nama '
@@ -2734,7 +2729,7 @@ $('#agTambah').addEventListener('click', function () {
   + '<div class="du-field"><label class="du-label" for="agEmail">Email</label>'
   +   '<input class="du-input" id="agEmail" type="email" placeholder="kasir@contoh.com">'
   +   '<span class="du-hint">Orangnya harus sudah mendaftar di CuanKasir lebih dulu. '
-  +   'Ia tidak perlu membeli apa pun â€” haknya ikut dari pembelian Anda.</span></div>'
+  +   'Ia tidak perlu membeli apa pun — haknya ikut dari pembelian Anda.</span></div>'
   + '<div class="du-field"><span class="du-label">Peran</span>'
   +   '<div class="du-seg du-seg--block" id="agPeran">'
   +     '<button type="button" data-p="cashier" class="is-active">Kasir</button>'
@@ -2789,7 +2784,7 @@ $('#stKeluar').addEventListener('click', function () {
 });
 
 /* Mode gelap: pilihan per perangkat, jadi localStorage adalah tempat yang benar
-   untuknya â€” bukan database. */
+   untuknya — bukan database. */
 (function () {
   var simpan = null;
   try { simpan = localStorage.getItem('digiuse-tema'); } catch (e) {}
