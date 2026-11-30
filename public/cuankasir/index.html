@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CuanKasir</title>
+<meta name="description" content="Kasir untuk warung dan koperasi: catat penjualan, kelola stok, baca laporan.">
+<meta name="theme-color" content="#1A1F36">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="/digiuse-ui.css">
+<style>
+/* =====================================================================
+   Gaya khusus CuanKasir. Prefix ck- supaya tidak pernah bertabrakan dengan
+   komponen du-, dan semuanya dibangun dari token DigiUse — tidak ada nilai
+   warna, radius, atau ukuran "liar" di berkas ini.
+   ===================================================================== */
+.ck-gate{position:absolute; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:var(--du-bg); overflow-y:auto}
+.ck-gate__box{width:min(400px,100%)}
+.ck-msg{display:none; padding:10px 12px; border-radius:var(--du-r-sm); font-size:12.5px; font-weight:600; margin-bottom:12px; line-height:1.45}
+.ck-msg.is-err{display:block; background:var(--du-danger-soft); color:var(--du-danger)}
+.ck-msg.is-ok{display:block; background:var(--du-success-soft); color:var(--du-success)}
+.ck-msg.is-info{display:block; background:var(--du-primary-soft); color:var(--du-primary)}
+#app{display:none; height:100%}
+#app.on{display:block}
+.ck-view{display:none}
+.ck-view.on{display:block}
+
+/* Katalog kasir */
+.ck-katalog{display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr))}
+@container du (min-width:640px){ .ck-katalog{grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px} }
+@container du (min-width:1024px){ .ck-katalog{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.ck-prod{text-align:left; border:1px solid var(--du-border); background:var(--du-surface); border-radius:var(--du-r-md);
+  padding:10px 11px; cursor:pointer; font-family:inherit; color:inherit; display:flex; flex-direction:column; gap:5px; min-width:0;
+  transition:border-color var(--du-dur) var(--du-ease),transform var(--du-dur) var(--du-ease)}
+.ck-prod:hover{border-color:var(--du-primary)}
+.ck-prod:active{transform:scale(.98)}
+.ck-prod[disabled]{opacity:.5; cursor:not-allowed}
+.ck-prod b{font-size:13px; font-weight:700; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.ck-prod .ck-harga{font-size:13.5px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+
+/* Keranjang */
+.ck-cart{display:flex; flex-direction:column; gap:0}
+.ck-citem{display:flex; align-items:center; gap:10px; padding:10px 0}
+.ck-citem + .ck-citem{border-top:1px solid var(--du-border)}
+.ck-citem__body{flex:1; min-width:0}
+.ck-qty{display:flex; align-items:center; gap:4px; flex:none}
+.ck-qty button{width:28px; height:28px; display:grid; place-items:center; border-radius:var(--du-r-xs);
+  border:1px solid var(--du-border-strong); background:var(--du-surface); color:var(--du-text); cursor:pointer; font-family:inherit; font-weight:700}
+.ck-qty input{width:52px; height:28px; text-align:center; border-radius:var(--du-r-xs); border:1px solid var(--du-border-strong);
+  background:var(--du-surface); color:var(--du-text); font-family:inherit; font-size:13px; font-variant-numeric:tabular-nums}
+.ck-total{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid var(--du-border); margin-top:4px}
+.ck-baris{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:13px; padding:3px 0}
+
+/* Struk */
+.ck-struk{font-family:ui-monospace,'Cascadia Mono','Courier New',monospace; font-size:12px; line-height:1.55;
+  background:var(--du-surface-2); border:1px solid var(--du-border); border-radius:var(--du-r-sm); padding:14px}
+.ck-struk h3{font-family:var(--du-font); font-size:14px; margin:0 0 2px; text-align:center}
+.ck-struk .ck-sgaris{border-top:1px dashed var(--du-border-strong); margin:8px 0}
+.ck-struk .ck-srow{display:flex; justify-content:space-between; gap:8px}
+.ck-struk .ck-sc{text-align:center; color:var(--du-text-2)}
+
+/* Saat mencetak, hanya struk yang tampil. Tanpa aturan ini, yang keluar dari
+   printer adalah seluruh app beserta navigasinya. */
+@media print{
+  body > *:not(#cetakArea){display:none !important}
+  #cetakArea{display:block !important; position:static !important; padding:0}
+  .ck-struk{border:0; background:#fff; padding:0; font-size:11px}
+}
+#cetakArea{display:none}
+</style>
+</head>
+<body style="margin:0">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="du-logo-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#6AA8FF"/></linearGradient></defs>
+  <symbol id="du-logo" viewBox="0 0 100 100">
+    <path style="fill:var(--du-logo-ink,#1A1F36)" d="M24 12H54c22 0 38 17 38 38S76 88 54 88H44V72h10c12 0 21-10 21-22S66 28 54 28H40z"/>
+    <rect x="44" y="38" width="12" height="50" style="fill:var(--du-logo-ink,#1A1F36)"/>
+    <path style="fill:var(--du-logo-ink,#1A1F36)" d="M56 41l12 9-12 9z"/>
+    <path fill="url(#du-logo-grad)" d="M22 88 44 66v22z"/>
+    <rect x="6" y="34" width="12" height="12" rx="2.5" fill="#2F6BFF"/>
+    <rect x="21" y="47" width="14" height="14" rx="2.5" fill="#4D8BFF"/>
+    <rect x="9" y="64" width="10" height="10" rx="2.5" fill="#2F6BFF"/>
+  </symbol>
+</svg>
+
+<div class="du-root">
+
+  <!-- ============ GERBANG MASUK / DAFTAR ============ -->
+  <div class="ck-gate" id="gate">
+    <div class="ck-gate__box">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;font-weight:800;font-size:17px;letter-spacing:-.025em">
+        <svg width="30" height="30" aria-hidden="true"><use href="#du-logo"/></svg>
+        <span>CuanKasir</span>
+      </div>
+      <div class="du-card">
+        <div class="du-seg du-seg--block" style="margin-bottom:14px">
+          <button id="tabMasuk" class="is-active">Masuk</button>
+          <button id="tabDaftar">Daftar</button>
+        </div>
+        <div class="ck-msg" id="gateMsg"></div>
+        <form id="formGate">
+          <div class="du-field">
+            <label class="du-label" for="gEmail">Email</label>
+            <input class="du-input" id="gEmail" type="email" autocomplete="username" required>
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="gSandi">Kata sandi</label>
+            <input class="du-input" id="gSandi" type="password" autocomplete="current-password" required minlength="6">
+            <span class="du-hint" id="gHint">Minimal 6 karakter.</span>
+          </div>
+          <button class="du-btn du-btn--block" type="submit" id="btnGate">Masuk</button>
+        </form>
+        <button class="du-link" id="btnLupa" style="margin-top:12px">Lupa kata sandi?</button>
+      </div>
+      <p class="du-hint" style="text-align:center;margin-top:14px">
+        Sudah membeli tapi belum bisa masuk? Pakai email yang sama dengan saat membeli.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============ LAYAR TERKUNCI (belum berhak) ============ -->
+  <div class="ck-gate" id="lock" style="display:none">
+    <div class="ck-gate__box">
+      <div class="du-card">
+        <div class="du-empty__art" style="margin-bottom:12px"><i data-lucide="lock" class="du-icon"></i></div>
+        <h1 class="du-h2" style="margin:0 0 8px">Akses belum aktif</h1>
+        <p class="du-muted du-small" style="margin:0 0 4px">Akun yang sedang dipakai:</p>
+        <p style="font-weight:700;margin:0 0 14px" id="lockEmail"></p>
+        <div class="ck-msg" id="lockMsg"></div>
+        <p class="du-muted du-small" style="margin:0 0 16px">
+          Kalau Anda sudah membeli, kemungkinan besar Anda masuk dengan email yang
+          berbeda dari yang dipakai saat membeli. Hubungi admin dan sebutkan email
+          di atas, atau masuk dengan akun yang lain.
+        </p>
+        <button class="du-btn du-btn--block" id="lockPeriksa">Periksa lagi</button>
+        <button class="du-btn du-btn--ghost du-btn--block" id="lockKeluar" style="margin-top:8px">Masuk dengan akun lain</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ONBOARDING: BUAT TOKO ============ -->
+  <div class="ck-gate" id="onboard" style="display:none">
+    <div class="ck-gate__box">
+      <div class="du-card">
+        <p class="du-eyebrow">Langkah terakhir</p>
+        <h1 class="du-h2" style="margin:6px 0 4px">Buat toko Anda</h1>
+        <p class="du-muted du-small" style="margin:0 0 16px">
+          Semua produk, stok, dan transaksi akan tersimpan di bawah toko ini.
+        </p>
+        <div class="ck-msg" id="obMsg"></div>
+        <form id="formToko">
+          <div class="du-field">
+            <label class="du-label" for="obNama">Nama toko</label>
+            <input class="du-input" id="obNama" required maxlength="120" placeholder="Warung Bu Reni">
+          </div>
+          <div class="du-field">
+            <span class="du-label">Jenis usaha</span>
+            <div class="du-seg du-seg--block" id="obJenis">
+              <button type="button" data-jenis="warung" class="is-active">Warung / toko</button>
+              <button type="button" data-jenis="koperasi">Koperasi</button>
+            </div>
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="obTelepon">Telepon <span class="du-faint">(opsional)</span></label>
+            <input class="du-input" id="obTelepon" inputmode="tel">
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="obAlamat">Alamat <span class="du-faint">(opsional)</span></label>
+            <input class="du-input" id="obAlamat" maxlength="200">
+          </div>
+          <button class="du-btn du-btn--block" type="submit" id="btnBuatToko">Buat toko</button>
+        </form>
+        <button class="du-link" id="obKeluar" style="margin-top:12px">Keluar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app">
+    <div class="du-shell">
+
+      <aside class="du-side">
+        <div class="du-side__brand">
+          <svg aria-hidden="true"><use href="#du-logo"/></svg><span>CuanKasir</span>
+        </div>
+        <p class="du-side__label">Menu</p>
+        <button class="du-nav-item is-active" data-ke="beranda" aria-label="Beranda"><i data-lucide="house" class="du-icon"></i><span>Beranda</span></button>
+        <button class="du-nav-item" data-ke="kasir" aria-label="Kasir"><i data-lucide="calculator" class="du-icon"></i><span>Kasir</span></button>
+        <button class="du-nav-item" data-ke="produk" aria-label="Produk"><i data-lucide="package" class="du-icon"></i><span>Produk</span></button>
+        <button class="du-nav-item" data-ke="stok" aria-label="Stok"><i data-lucide="boxes" class="du-icon"></i><span>Stok</span></button>
+        <button class="du-nav-item" data-ke="transaksi" aria-label="Transaksi"><i data-lucide="receipt-text" class="du-icon"></i><span>Transaksi</span></button>
+        <button class="du-nav-item" data-ke="laporan" aria-label="Laporan"><i data-lucide="chart-column" class="du-icon"></i><span>Laporan</span></button>
+        <div class="du-side__foot">
+          <button class="du-nav-item" data-ke="pengaturan" aria-label="Pengaturan"><i data-lucide="settings" class="du-icon"></i><span>Pengaturan</span></button>
+        </div>
+      </aside>
+
+      <main class="du-main">
+        <div class="du-content">
+
+          <div class="du-header">
+            <div>
+              <p class="du-date" id="hdSub"></p>
+              <h1 class="du-title" id="hdJudul">Beranda</h1>
+            </div>
+            <div class="du-header__actions">
+              <button class="du-iconbtn" id="btnTokoLain" aria-label="Ganti toko" title="Ganti toko"><i data-lucide="store" class="du-icon"></i></button>
+              <button class="du-btn du-hide-phone" id="hdAksi" style="display:none"></button>
+            </div>
+          </div>
+
+          <!-- ---------- BERANDA ---------- -->
+          <section class="ck-view on" id="v-beranda">
+            <div class="du-cols">
+              <div class="du-stack">
+                <div class="du-card du-hero">
+                  <div>
+                    <p class="du-eyebrow">Omzet hari ini</p>
+                    <div style="margin-top:10px"><span class="du-num" id="dbOmzet">0</span></div>
+                    <p class="du-hero__sub" id="dbOmzetSub">Belum ada transaksi</p>
+                  </div>
+                  <div class="du-ring" style="--du-ring-color:var(--du-c5)" id="dbRing" data-ring="0">
+                    <svg viewBox="0 0 100 100"><circle class="du-ring__track" cx="50" cy="50" r="42"/><circle class="du-ring__fill" cx="50" cy="50" r="42"/></svg>
+                    <div class="du-ring__label"><b id="dbRingTeks">0%</b><span>Rata 7 hr</span></div>
+                  </div>
+                </div>
+
+                <div class="du-stats">
+                  <div class="du-metric" style="--du-accent:var(--du-c1)">
+                    <div class="du-metric__head"><i data-lucide="receipt-text" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Nota</p></div>
+                    <div class="du-metric__value"><span class="du-num-md" id="dbNota">0</span><span class="du-unit">hari ini</span></div>
+                  </div>
+                  <div class="du-metric" style="--du-accent:var(--du-c5)">
+                    <div class="du-metric__head"><i data-lucide="trending-up" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Laba</p></div>
+                    <div class="du-metric__value"><span class="du-num-md" id="dbLaba">0</span></div>
+                    <p class="du-metric__foot">estimasi kotor</p>
+                  </div>
+                  <div class="du-metric" style="--du-accent:var(--du-c3)">
+                    <div class="du-metric__head"><i data-lucide="triangle-alert" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Stok tipis</p></div>
+                    <div class="du-metric__value"><span class="du-num-md" id="dbTipis">0</span><span class="du-unit">produk</span></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="du-section-head">
+                    <h2 class="du-h2">Transaksi terbaru</h2>
+                    <button class="du-link" data-ke="transaksi">Semua</button>
+                  </div>
+                  <div class="du-card du-card--flush"><div class="du-list" id="dbTrx"></div></div>
+                </div>
+              </div>
+
+              <div class="du-stack du-aside">
+                <div class="du-card">
+                  <p class="du-eyebrow">Omzet 7 hari</p>
+                  <div class="du-bars" id="dbBars"></div>
+                </div>
+                <div class="du-card du-card--brand">
+                  <p class="du-eyebrow">Toko</p>
+                  <h2 class="du-h2" style="margin:6px 0 2px" id="dbNamaToko">&nbsp;</h2>
+                  <p class="du-muted du-small" style="margin:0" id="dbPeran">&nbsp;</p>
+                </div>
+                <div class="du-card du-card--flush">
+                  <div class="du-section-head" style="padding:10px 14px 0">
+                    <h2 class="du-h3">Stok menipis</h2>
+                    <button class="du-link" data-ke="stok">Kelola</button>
+                  </div>
+                  <div class="du-list" id="dbTipisList"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- KASIR ---------- -->
+          <section class="ck-view" id="v-kasir">
+            <div class="du-cols">
+              <div class="du-stack">
+                <div class="du-search">
+                  <i data-lucide="search" class="du-icon"></i>
+                  <input class="du-input" id="kCari" placeholder="Cari nama, SKU, atau barcode" autocomplete="off">
+                </div>
+                <div class="ck-katalog" id="kKatalog"></div>
+              </div>
+              <div class="du-stack du-aside">
+                <div class="du-card">
+                  <div class="du-section-head" style="margin-top:0">
+                    <h2 class="du-h2">Keranjang</h2>
+                    <button class="du-link" id="kKosong">Kosongkan</button>
+                  </div>
+                  <div class="ck-cart" id="kCart"></div>
+                  <div class="ck-baris" style="margin-top:8px">
+                    <span class="du-muted">Subtotal</span><b id="kSubtotal">Rp 0</b>
+                  </div>
+                  <div class="du-field" style="margin:8px 0 0">
+                    <label class="du-label" for="kDiskon">Diskon transaksi</label>
+                    <input class="du-input" id="kDiskon" inputmode="numeric" value="0">
+                  </div>
+                  <div class="ck-total">
+                    <span class="du-eyebrow">Total</span>
+                    <span class="du-num-md" id="kTotal">Rp 0</span>
+                  </div>
+                  <button class="du-btn du-btn--block" id="kBayar" style="margin-top:12px" disabled>Bayar</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- PRODUK ---------- -->
+          <section class="ck-view" id="v-produk">
+            <div class="du-search" style="margin-bottom:10px">
+              <i data-lucide="search" class="du-icon"></i>
+              <input class="du-input" id="pCari" placeholder="Cari produk" autocomplete="off">
+            </div>
+            <div class="du-seg du-seg--block" id="pFilter" style="margin-bottom:12px">
+              <button data-f="aktif" class="is-active">Aktif</button>
+              <button data-f="arsip">Diarsipkan</button>
+              <button data-f="semua">Semua</button>
+            </div>
+            <div class="du-card du-card--flush">
+              <table class="du-table">
+                <thead><tr><th>Produk</th><th>Kategori</th><th class="is-num">Modal</th><th class="is-num">Jual</th><th class="is-num">Stok</th><th></th></tr></thead>
+                <tbody id="pTabel"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- ---------- STOK ---------- -->
+          <section class="ck-view" id="v-stok">
+            <div class="du-seg du-seg--block" id="sTab" style="margin-bottom:12px">
+              <button data-s="stok" class="is-active">Stok sekarang</button>
+              <button data-s="riwayat">Riwayat pergerakan</button>
+            </div>
+            <div id="sPanelStok">
+              <div class="du-card du-card--flush">
+                <table class="du-table">
+                  <thead><tr><th>Produk</th><th class="is-num">Stok</th><th class="is-num">Min</th><th></th></tr></thead>
+                  <tbody id="sTabel"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="sPanelRiwayat" style="display:none">
+              <div class="du-card du-card--flush">
+                <table class="du-table">
+                  <thead><tr><th>Produk</th><th>Jenis</th><th class="is-num">Perubahan</th><th class="is-num">Jadi</th><th>Catatan</th><th>Waktu</th></tr></thead>
+                  <tbody id="sRiwayat"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- TRANSAKSI ---------- -->
+          <section class="ck-view" id="v-transaksi">
+            <div class="du-search" style="margin-bottom:12px">
+              <i data-lucide="search" class="du-icon"></i>
+              <input class="du-input" id="tCari" placeholder="Cari nomor nota" autocomplete="off">
+            </div>
+            <div class="du-card du-card--flush">
+              <table class="du-table">
+                <thead><tr><th>Nota</th><th>Waktu</th><th class="is-num">Total</th><th>Status</th><th></th></tr></thead>
+                <tbody id="tTabel"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- ---------- LAPORAN ---------- -->
+          <section class="ck-view" id="v-laporan">
+            <div class="du-seg du-seg--block" id="lRentang" style="margin-bottom:12px">
+              <button data-r="7" class="is-active">7 hari</button>
+              <button data-r="30">30 hari</button>
+              <button data-r="bulan">Bulan ini</button>
+            </div>
+            <div class="du-cols">
+              <div class="du-stack">
+                <div class="du-card du-hero">
+                  <div>
+                    <p class="du-eyebrow">Omzet bersih</p>
+                    <div style="margin-top:10px"><span class="du-num" id="lOmzet">0</span></div>
+                    <p class="du-hero__sub" id="lPeriode">&nbsp;</p>
+                  </div>
+                </div>
+                <div class="du-stats">
+                  <div class="du-metric" style="--du-accent:var(--du-c1)">
+                    <div class="du-metric__head"><i data-lucide="receipt-text" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Transaksi</p></div>
+                    <div class="du-metric__value"><span class="du-num-md" id="lTrx">0</span></div>
+                    <p class="du-metric__foot" id="lVoid">&nbsp;</p>
+                  </div>
+                  <div class="du-metric" style="--du-accent:var(--du-c2)">
+                    <div class="du-metric__head"><i data-lucide="box" class="du-icon du-icon--sm"></i><p class="du-eyebrow">HPP</p></div>
+                    <div class="du-metric__value"><span class="du-num-md" id="lHpp">0</span></div>
+                  </div>
+                  <div class="du-metric" style="--du-accent:var(--du-c5)">
+                    <div class="du-metric__head"><i data-lucide="trending-up" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Laba kotor</p></div>
+                    <div class="du-metric__value"><span class="du-num-md" id="lLaba">0</span></div>
+                  </div>
+                </div>
+                <div class="du-card">
+                  <div class="du-section-head" style="margin-top:0">
+                    <h2 class="du-h2">Produk terlaris</h2>
+                    <button class="du-link" id="lEkspor">Ekspor CSV</button>
+                  </div>
+                  <table class="du-table">
+                    <thead><tr><th>Produk</th><th class="is-num">Terjual</th><th class="is-num">Nilai</th></tr></thead>
+                    <tbody id="lTerlaris"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="du-stack du-aside">
+                <div class="du-card">
+                  <p class="du-eyebrow">Omzet per hari</p>
+                  <div class="du-bars" id="lBars"></div>
+                </div>
+                <div class="du-card">
+                  <p class="du-eyebrow">Pembayaran diterima</p>
+                  <div id="lMetode" style="margin-top:10px"></div>
+                  <p class="du-hint" style="margin-top:10px">
+                    Jumlah ini bisa melebihi omzet: uang tunai yang dikembalikan tetap
+                    tercatat masuk.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- PENGATURAN ---------- -->
+          <section class="ck-view" id="v-pengaturan">
+            <div class="du-cols">
+              <div class="du-stack">
+                <div class="du-card">
+                  <h2 class="du-h2" style="margin-bottom:12px">Profil toko</h2>
+                  <div class="ck-msg" id="stMsg"></div>
+                  <div class="du-field">
+                    <label class="du-label" for="stNama">Nama toko</label>
+                    <input class="du-input" id="stNama" maxlength="120">
+                  </div>
+                  <div class="du-field">
+                    <label class="du-label" for="stTelepon">Telepon</label>
+                    <input class="du-input" id="stTelepon" inputmode="tel">
+                  </div>
+                  <div class="du-field">
+                    <label class="du-label" for="stAlamat">Alamat</label>
+                    <input class="du-input" id="stAlamat" maxlength="200">
+                  </div>
+                  <div class="du-field">
+                    <label class="du-label" for="stFooter">Catatan bawah struk</label>
+                    <input class="du-input" id="stFooter" maxlength="160" placeholder="Terima kasih, barang yang sudah dibeli tidak dapat ditukar">
+                  </div>
+                  <button class="du-btn" id="stSimpan">Simpan</button>
+                </div>
+
+                <div class="du-card du-card--flush" id="cardAnggota">
+                  <div class="du-section-head" style="padding:12px 14px 0">
+                    <h2 class="du-h2">Anggota toko</h2>
+                    <button class="du-link" id="agTambah">Tambah</button>
+                  </div>
+                  <table class="du-table">
+                    <thead><tr><th>Email</th><th>Peran</th><th></th></tr></thead>
+                    <tbody id="agTabel"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="du-stack du-aside">
+                <div class="du-card">
+                  <p class="du-eyebrow">Akun</p>
+                  <p style="font-weight:700;margin:8px 0 2px" id="stEmail">&nbsp;</p>
+                  <p class="du-muted du-small" style="margin:0 0 14px" id="stPeran">&nbsp;</p>
+                  <button class="du-btn du-btn--ghost du-btn--block" id="stKeluar">Keluar</button>
+                </div>
+                <div class="du-card">
+                  <p class="du-eyebrow">Kategori</p>
+                  <div id="katList" style="margin:10px 0 12px"></div>
+                  <div style="display:flex;gap:6px">
+                    <input class="du-input" id="katBaru" placeholder="Nama kategori">
+                    <button class="du-btn du-btn--soft" id="katSimpan">Tambah</button>
+                  </div>
+                </div>
+                <div class="du-card">
+                  <p class="du-eyebrow">Tampilan</p>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+                    <span class="du-h3">Mode gelap</span>
+                    <label class="du-switch"><input type="checkbox" id="stGelap"><span></span></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+
+    <nav class="du-tabbar">
+      <button class="du-tab is-active" data-ke="beranda" aria-label="Beranda"><i data-lucide="house" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="kasir" aria-label="Kasir"><i data-lucide="calculator" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="produk" aria-label="Produk"><i data-lucide="package" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="transaksi" aria-label="Transaksi"><i data-lucide="receipt-text" class="du-icon"></i></button>
+      <button class="du-tab" id="tabLain" aria-label="Lainnya"><i data-lucide="ellipsis" class="du-icon"></i></button>
+    </nav>
+    <button class="du-fab" id="fab" aria-label="Transaksi baru"><i data-lucide="plus" class="du-icon"></i></button>
+  </div>
+
+  <!-- ============ LEMBAR ============ -->
+  <div class="du-overlay" id="overlay">
+    <div class="du-sheet" role="dialog" aria-modal="true" id="sheet">
+      <div class="du-sheet__grip"></div>
+      <div class="du-sheet__head">
+        <h2 class="du-h2" id="sheetJudul">&nbsp;</h2>
+        <button class="du-iconbtn du-iconbtn--plain" id="sheetTutup" aria-label="Tutup"><i data-lucide="x" class="du-icon"></i></button>
+      </div>
+      <div id="sheetIsi"></div>
+    </div>
+  </div>
+
+  <div class="du-toast"><span></span></div>
+</div>
+
+<div id="cetakArea"></div>
+
+<script src="/du-config.js"></script>
+<script src="/du-auth.js"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   CuanKasir — satu berkas, tanpa framework.
+   Semua tulis-menulis transaksi dan stok lewat RPC; tidak ada satu pun
+   kebijakan RLS yang mengizinkan klien menulisnya langsung.
+   ===================================================================== */
+
+var APP = 'cuankasir';
+var $  = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+var ikon = function () { try { lucide.createIcons({ attrs: { 'stroke-width': 2 } }); } catch (e) {} };
+
+var KAMUS = {
+  'belum-dikonfigurasi': 'App belum tersambung ke database. Hubungi admin.',
+  'bukan-anggota':       'Anda bukan anggota toko ini.',
+  'bukan-pemilik':       'Hanya pemilik toko yang bisa melakukan ini.',
+  'tak-berhak-void':     'Hanya pemilik dan admin toko yang bisa membatalkan transaksi.',
+  'tak-berhak':          'Peran Anda tidak mengizinkan ini.',
+  'belum-berhak':        'Akun ini belum punya akses CuanKasir.',
+  'keranjang-kosong':    'Keranjangnya masih kosong.',
+  'pembayaran-kosong':   'Masukkan dulu nominal pembayarannya.',
+  'kembalian-melebihi-tunai': 'Kembalian tidak bisa lebih besar dari uang tunai yang diterima. Periksa nominalnya.',
+  'alasan-wajib':        'Alasannya wajib diisi, minimal 3 huruf.',
+  'stok-jadi-negatif':   'Perubahan itu membuat stok jadi negatif. Periksa tandanya.',
+  'perubahan-nol':       'Perubahan stok tidak boleh nol.',
+  'nama-kosong':         'Nama toko wajib diisi.',
+  'jangan-keluarkan-pemilik': 'Pemilik toko tidak bisa dikeluarkan.',
+  'duplicate key':       'Data itu sudah ada.',
+  'Failed to fetch':     'Tidak bisa menghubungi server. Periksa koneksi internet.'
+};
+function pesanGalat(m) {
+  m = String(m || '');
+  /* Galat yang membawa rincian dari server dipakai apa adanya setelah
+     dibersihkan, karena rinciannya justru yang menolong: "stok-kurang: Beras
+     5 kg (sisa 2)" lebih berguna daripada "stok kurang". */
+  if (m.indexOf('stok-kurang:') >= 0)
+    return 'Stok tidak cukup untuk ' + m.split('stok-kurang:')[1].trim() + '.';
+  if (m.indexOf('pembayaran-kurang:') >= 0) return 'Pembayarannya kurang dari total.';
+  if (m.indexOf('produk-diarsipkan:') >= 0)
+    return 'Produk ' + m.split('produk-diarsipkan:')[1].trim() + ' sudah diarsipkan.';
+  for (var k in KAMUS) if (m.indexOf(k) >= 0) return KAMUS[k];
+  return m;
+}
+function diam(p) {
+  return Promise.resolve(p).catch(function (e) {
+    if (e && e.message !== 'no-session') duToast(pesanGalat(e.message), true);
+  });
+}
+
+/* --------------------------------------------------------------- keadaan */
+var TOKO = null;          /* { store_id, nama, peran, ... } */
+var TOKOS = [];
+var PRODUK = [];
+var KATEGORI = [];
+var CART = [];
+var IDEM = null;          /* kunci idempoten untuk keranjang yang sedang dibayar */
+var VIEW = 'beranda';
+
+var bolehKelola = function () { return TOKO && (TOKO.peran === 'owner' || TOKO.peran === 'admin'); };
+var bolehMilik  = function () { return TOKO && TOKO.peran === 'owner'; };
+
+/* =====================================================================
+   GERBANG
+   ===================================================================== */
+var modeGate = 'masuk';
+function pesanGate(teks, jenis) {
+  var el = $('#gateMsg');
+  el.className = 'ck-msg is-' + (jenis || 'err');
+  el.innerHTML = teks;
+}
+/* CATATAN URUTAN: setModeGate MENYEMBUNYIKAN kotak pesan — itu memang gunanya
+   saat orang berpindah tab. Jadi panggil setModeGate() DULU, baru pesanGate().
+   Urutan terbalik akan menghapus pesan yang baru saja ditulis, dan gejalanya
+   persis seperti pesan yang tidak pernah dibuat. */
+function setModeGate(m) {
+  modeGate = m;
+  $('#tabMasuk').classList.toggle('is-active', m === 'masuk');
+  $('#tabDaftar').classList.toggle('is-active', m === 'daftar');
+  $('#btnGate').textContent = m === 'masuk' ? 'Masuk' : 'Daftar';
+  $('#gSandi').setAttribute('autocomplete', m === 'masuk' ? 'current-password' : 'new-password');
+  $('#gHint').textContent = m === 'masuk' ? 'Minimal 6 karakter.'
+    : 'Minimal 6 karakter. Pakai email yang sama dengan saat membeli.';
+  $('#gateMsg').className = 'ck-msg';
+  $('#gateMsg').innerHTML = '';
+}
+/* Satu gerbang di layar. Dua lembar gerbang bertumpuk membuat layarnya tidak
+   terbaca sama sekali, jadi setiap fungsi penampil menutup yang lain sebagai
+   baris pertamanya. */
+function hanya(id) {
+  ['gate', 'lock', 'onboard'].forEach(function (k) {
+    $('#' + k).style.display = (k === id) ? 'grid' : 'none';
+  });
+  $('#app').classList.toggle('on', id === 'app');
+}
+function tampilGerbang(teks) {
+  hanya('gate');
+  if (teks) { setModeGate('masuk'); pesanGate(teks, 'err'); }
+}
+DUAuth.saatSesiHabis(tampilGerbang);
+
+$('#tabMasuk').addEventListener('click', function () { setModeGate('masuk'); });
+$('#tabDaftar').addEventListener('click', function () { setModeGate('daftar'); });
+
+$('#formGate').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var b = $('#btnGate'), email = $('#gEmail').value, sandi = $('#gSandi').value;
+  b.disabled = true;
+  (modeGate === 'masuk'
+    ? DUAuth.masuk(email, sandi).then(function () { return 'masuk'; })
+    : DUAuth.daftar(email, sandi)
+  ).then(function (hasil) {
+    $('#gSandi').value = '';
+    if (hasil === 'perlu-konfirmasi') {
+      setModeGate('masuk');
+      pesanGate('Akun dibuat. Buka email Anda dan klik tautan konfirmasinya, lalu masuk di sini.', 'ok');
+      return;
+    }
+    return mulai();
+  }).catch(function (err) {
+    pesanGate(duEsc(pesanGalat(err.message)), 'err');
+  }).then(function () { b.disabled = false; });
+});
+
+$('#btnLupa').addEventListener('click', function () {
+  var email = ($('#gEmail').value || '').trim();
+  if (!email) { setModeGate(modeGate); pesanGate('Isi dulu emailnya di atas.', 'err'); return; }
+  diam(DUAuth.resetSandi(email).then(function () {
+    setModeGate('masuk');
+    pesanGate('Tautan ganti kata sandi dikirim ke ' + duEsc(email) + '.', 'ok');
+  }));
+});
+
+/* --------------------------------------------------------- layar terkunci */
+function kunciApp(pesan) {
+  tutupSheet();
+  hanya('lock');
+  $('#lockEmail').textContent = (DUAuth.AUTH && DUAuth.AUTH.email) || '';
+  var el = $('#lockMsg');
+  if (pesan) { el.className = 'ck-msg is-info'; el.textContent = pesan; }
+  else { el.className = 'ck-msg'; el.textContent = ''; }
+}
+$('#lockKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+$('#lockPeriksa').addEventListener('click', function () { diam(mulai()); });
+$('#obKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+
+/* =====================================================================
+   MULAI — urutannya: sesi → akses → toko → app
+   ===================================================================== */
+async function mulai() {
+  if (!window.DU.siap()) {
+    tampilGerbang('App ini belum tersambung ke database. Isi <b>/du-config.js</b> lebih dulu.');
+    return;
+  }
+  if (!DUAuth.AUTH || !(await DUAuth.token())) { tampilGerbang(); return; }
+
+  var jawab = await DUAuth.tanyaAkses(APP);
+  if (jawab === null) {
+    /* Server tidak terjangkau. App ini dirancang jalan di jaringan yang buruk,
+       jadi jawaban terakhir yang tercatat untuk AKUN INI dipercaya. Catatan akun
+       lain tidak pernah membuka app untuk akun ini. */
+    if (DUAuth.aksesTercatat(APP) === true) { duToast('Mode offline: memakai hasil pemeriksaan terakhir'); }
+    else { kunciApp('Tidak bisa memeriksa sekarang. Sambungkan internet sebentar, lalu coba lagi.'); return; }
+  } else {
+    /* Jawaban "tidak punya" dari server selalu menang atas catatan lokal. */
+    DUAuth.catatAkses(APP, jawab.ok);
+    if (!jawab.ok) { kunciApp(); return; }
+  }
+
+  TOKOS = await DUAuth.rpc('du_my_stores', {});
+  if (!TOKOS.length) {
+    /* Pembeli belum punya toko → onboarding. Kasir yang belum dimasukkan ke toko
+       mana pun melihat layar yang sama tetapi tidak bisa membuat toko, jadi
+       pesannya harus membedakan keduanya. */
+    hanya('onboard');
+    if (jawab && jawab.peran === 'anggota') {
+      var m = $('#obMsg');
+      m.className = 'ck-msg is-info';
+      m.textContent = 'Akun ini belum dimasukkan ke toko mana pun. Minta pemilik toko '
+        + 'menambahkan email ' + (DUAuth.AUTH.email || '') + ' sebagai anggota.';
+      $('#formToko').style.display = 'none';
+    }
+    return;
+  }
+
+  var simpan = null;
+  try { simpan = localStorage.getItem('digiuse-cuankasir-toko'); } catch (e) {}
+  TOKO = TOKOS.filter(function (t) { return t.store_id === simpan; })[0] || TOKOS[0];
+  try { localStorage.setItem('digiuse-cuankasir-toko', TOKO.store_id); } catch (e) {}
+
+  hanya('app');
+  $('#btnTokoLain').style.display = TOKOS.length > 1 ? '' : 'none';
+  await siapkanToko();
+  ke(VIEW);
+}
+
+async function siapkanToko() {
+  $('#dbNamaToko').textContent = TOKO.nama;
+  $('#dbPeran').textContent = ({ owner: 'Anda pemilik', admin: 'Anda admin toko', cashier: 'Anda kasir' })[TOKO.peran] || '';
+  $('#stEmail').textContent = (DUAuth.AUTH && DUAuth.AUTH.email) || '';
+  $('#stPeran').textContent = ({ owner: 'Pemilik', admin: 'Admin toko', cashier: 'Kasir' })[TOKO.peran] || '';
+  $('#stNama').value = TOKO.nama || '';
+  $('#stTelepon').value = TOKO.phone || '';
+  $('#stAlamat').value = TOKO.address || '';
+  $('#stFooter').value = TOKO.receipt_footer || '';
+  /* Peran menyembunyikan menu DAN servernya menolak. Dua lapis, karena yang satu
+     menjelaskan dan yang satu menjamin: kebijakan RLS dan pemeriksaan di tiap
+     RPC tetap berlaku kalau tombolnya ditemukan lewat konsol. */
+  $$('[data-ke="laporan"]').forEach(function (b) { b.style.display = bolehKelola() ? '' : 'none'; });
+  $('#cardAnggota').style.display = bolehKelola() ? '' : 'none';
+  ['stNama', 'stTelepon', 'stAlamat', 'stFooter'].forEach(function (id) {
+    $('#' + id).disabled = !bolehMilik();
+  });
+  $('#stSimpan').style.display = bolehMilik() ? '' : 'none';
+  if (TOKO.lisensi && TOKO.lisensi !== 'active') {
+    duToast('Status layanan toko: ' + TOKO.lisensi, true);
+  }
+  await muatMaster();
+}
+
+async function muatMaster() {
+  var sid = TOKO.store_id;
+  PRODUK = await DUAuth.api('du_products?select=*&store_id=eq.' + sid + '&order=name.asc');
+  KATEGORI = await DUAuth.api('du_categories?select=*&store_id=eq.' + sid + '&order=name.asc');
+}
+
+/* =====================================================================
+   NAVIGASI
+   ===================================================================== */
+var JUDUL = {
+  beranda: 'Beranda', kasir: 'Kasir', produk: 'Produk', stok: 'Stok',
+  transaksi: 'Transaksi', laporan: 'Laporan', pengaturan: 'Pengaturan'
+};
+function ke(v) {
+  if ((v === 'laporan') && !bolehKelola()) v = 'beranda';
+  VIEW = v;
+  $$('.ck-view').forEach(function (s) { s.classList.toggle('on', s.id === 'v-' + v); });
+  $$('.du-nav-item').forEach(function (b) { b.classList.toggle('is-active', b.dataset.ke === v); });
+  $$('.du-tab').forEach(function (b) { b.classList.toggle('is-active', b.dataset.ke === v); });
+  $('#hdJudul').textContent = JUDUL[v] || v;
+  $('#hdSub').textContent = TOKO ? TOKO.nama : '';
+  var aksi = $('#hdAksi');
+  aksi.style.display = 'none';
+  $('#fab').style.display = '';
+  if (v === 'produk' && bolehKelola()) {
+    aksi.style.display = ''; aksi.textContent = 'Produk baru'; aksi.dataset.aksi = 'produk-baru';
+  } else if (v === 'kasir') {
+    $('#fab').style.display = 'none';
+  }
+  var muat = {
+    beranda: muatBeranda, kasir: gambarKasir, produk: gambarProduk,
+    stok: gambarStok, transaksi: muatTransaksi, laporan: muatLaporan,
+    pengaturan: muatPengaturan
+  }[v];
+  if (muat) diam(muat());
+  ikon();
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-ke]');
+  if (b && !b.closest('.du-table')) { ke(b.dataset.ke); return; }
+});
+
+$('#tabLain').addEventListener('click', function () {
+  bukaSheet('Lainnya',
+    '<div class="du-list">'
+    + [['stok', 'boxes', 'Stok'], ['laporan', 'chart-column', 'Laporan'],
+       ['pengaturan', 'settings', 'Pengaturan']]
+      .filter(function (r) { return r[0] !== 'laporan' || bolehKelola(); })
+      .map(function (r) {
+        return '<button class="du-row" style="border:0;background:none;width:100%;font-family:inherit;cursor:pointer" data-lain="' + r[0] + '">'
+          + '<span class="du-row__icon"><i data-lucide="' + r[1] + '" class="du-icon"></i></span>'
+          + '<span class="du-row__body"><span class="du-row__title">' + r[2] + '</span></span></button>';
+      }).join('')
+    + '</div>');
+});
+
+$('#fab').addEventListener('click', function () { ke('kasir'); });
+
+$('#btnTokoLain').addEventListener('click', function () {
+  bukaSheet('Pilih toko', '<div class="du-list">' + TOKOS.map(function (t) {
+    return '<button class="du-row" style="border:0;background:none;width:100%;font-family:inherit;cursor:pointer;text-align:left" data-toko="' + duEsc(t.store_id) + '">'
+      + '<span class="du-row__icon"><i data-lucide="store" class="du-icon"></i></span>'
+      + '<span class="du-row__body"><span class="du-row__title">' + duEsc(t.nama) + '</span>'
+      + '<span class="du-row__meta"><span class="du-chip">' + duEsc(t.peran) + '</span></span></span>'
+      + (t.store_id === TOKO.store_id ? '<span class="du-badge du-badge--info">Aktif</span>' : '')
+      + '</button>';
+  }).join('') + '</div>');
+});
+
+/* =====================================================================
+   LEMBAR (sheet)
+   ===================================================================== */
+function bukaSheet(judul, html) {
+  $('#sheetJudul').textContent = judul;
+  $('#sheetIsi').innerHTML = html;
+  $('#overlay').classList.add('is-open');
+  ikon();
+}
+function tutupSheet() { $('#overlay').classList.remove('is-open'); }
+$('#sheetTutup').addEventListener('click', tutupSheet);
+$('#overlay').addEventListener('click', function (e) { if (e.target === $('#overlay')) tutupSheet(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupSheet(); });
+
+/* Satu penangan klik untuk seluruh isi lembar: isinya digambar ulang tiap kali
+   dibuka, jadi pendengar per tombol akan menumpuk. */
+$('#sheetIsi').addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.lain) { tutupSheet(); ke(b.dataset.lain); }
+  if (b.dataset.toko) {
+    tutupSheet();
+    TOKO = TOKOS.filter(function (t) { return t.store_id === b.dataset.toko; })[0];
+    try { localStorage.setItem('digiuse-cuankasir-toko', TOKO.store_id); } catch (e2) {}
+    CART = []; IDEM = null;
+    diam(siapkanToko().then(function () { ke('beranda'); }));
+  }
+});
+
+/* =====================================================================
+   BERANDA
+   ===================================================================== */
+async function muatBeranda() {
+  var d = await DUAuth.rpc('du_dashboard', { p_store_id: TOKO.store_id });
+  $('#dbOmzet').textContent = duRupiah(d.omzet_hari_ini).replace('Rp ', 'Rp ');
+  $('#dbNota').textContent = duAngka(d.transaksi_hari_ini);
+  $('#dbLaba').textContent = d.laba_hari_ini == null ? '–' : duRupiah(d.laba_hari_ini);
+  $('#dbTipis').textContent = duAngka((d.stok_menipis || []).length);
+  $('#dbOmzetSub').textContent = d.transaksi_hari_ini
+    ? duAngka(d.transaksi_hari_ini) + ' transaksi hari ini'
+    : 'Belum ada transaksi hari ini';
+
+  /* Ring membandingkan hari ini dengan rata-rata tujuh hari. Target harian tidak
+     ada di MVP, dan ring tanpa pembanding hanya hiasan. */
+  var hari = d.tujuh_hari || [];
+  var jml = hari.reduce(function (a, x) { return a + (+x.omzet || 0); }, 0);
+  var rata = hari.length ? jml / hari.length : 0;
+  var rasio = rata > 0 ? (+d.omzet_hari_ini || 0) / rata : 0;
+  duRing($('#dbRing'), Math.min(rasio, 1));
+  $('#dbRingTeks').textContent = rata > 0 ? Math.round(rasio * 100) + '%' : '–';
+
+  var maks = Math.max.apply(null, hari.map(function (x) { return +x.omzet || 0; }).concat([1]));
+  $('#dbBars').innerHTML = hari.length ? hari.map(function (x, i) {
+    var t = Math.round(((+x.omzet || 0) / maks) * 100);
+    return '<div class="' + (i === hari.length - 1 ? 'is-hi' : '') + '">'
+      + '<i style="--v:' + Math.max(t, 3) + '%"></i>'
+      + '<span>' + new Date(x.tgl + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'narrow' }) + '</span></div>';
+  }).join('') : '<p class="du-muted du-small">Belum ada data.</p>';
+
+  var tipis = d.stok_menipis || [];
+  $('#dbTipisList').innerHTML = tipis.length ? tipis.slice(0, 6).map(function (p) {
+    return '<div class="du-row"><div class="du-row__body">'
+      + '<p class="du-row__title">' + duEsc(p.nama) + '</p></div>'
+      + '<div class="du-row__end"><b>' + duQty(p.stok) + ' ' + duEsc(p.unit) + '</b>'
+      + '<div class="du-faint du-small">min ' + duQty(p.min) + '</div></div></div>';
+  }).join('') : '<div class="du-row"><span class="du-muted du-small">Semua stok di atas batas minimum.</span></div>';
+
+  var trx = await DUAuth.api('du_transactions?select=id,invoice_number,total_amount,status,created_at'
+    + '&store_id=eq.' + TOKO.store_id + '&order=created_at.desc&limit=6');
+  $('#dbTrx').innerHTML = trx.length ? trx.map(barisTrxRingkas).join('')
+    : '<div class="du-row"><span class="du-muted du-small">Belum ada transaksi.</span></div>';
+  ikon();
+}
+
+function barisTrxRingkas(t) {
+  return '<div class="du-row">'
+    + '<div class="du-row__icon"><i data-lucide="shopping-cart" class="du-icon"></i></div>'
+    + '<div class="du-row__body"><p class="du-row__title">' + duEsc(t.invoice_number) + '</p>'
+    + '<div class="du-row__meta">'
+    + (t.status === 'voided' ? '<span class="du-badge du-badge--danger">Dibatalkan</span>'
+                             : '<span class="du-badge du-badge--success">Selesai</span>')
+    + '</div></div>'
+    + '<div class="du-row__end"><b>' + duRupiah(t.total_amount) + '</b>'
+    + '<div class="du-faint du-small">' + duJam(t.created_at) + '</div></div></div>';
+}
+
+/* =====================================================================
+   KASIR
+   ===================================================================== */
+$('#kCari').addEventListener('input', gambarKatalog);
+
+function gambarKasir() { gambarKatalog(); gambarCart(); }
+
+function gambarKatalog() {
+  var q = ($('#kCari').value || '').trim().toLowerCase();
+  var list = PRODUK.filter(function (p) {
+    if (!p.is_active) return false;
+    if (!q) return true;
+    return (p.name || '').toLowerCase().indexOf(q) >= 0
+        || (p.sku || '').toLowerCase().indexOf(q) >= 0
+        || (p.barcode || '').toLowerCase().indexOf(q) >= 0;
+  });
+  if (!list.length) {
+    $('#kKatalog').innerHTML = '<div class="du-empty" style="grid-column:1/-1">'
+      + '<div class="du-empty__art"><i data-lucide="package-search" class="du-icon"></i></div>'
+      + '<p class="du-muted du-small">' + (PRODUK.length ? 'Tidak ada produk yang cocok.'
+          : 'Belum ada produk. Tambahkan dulu di menu Produk.') + '</p></div>';
+    ikon(); return;
+  }
+  $('#kKatalog').innerHTML = list.slice(0, 60).map(function (p) {
+    var habis = (+p.stock || 0) <= 0;
+    return '<button class="ck-prod" data-tambah="' + duEsc(p.id) + '"' + (habis ? ' disabled' : '') + '>'
+      + '<b>' + duEsc(p.name) + '</b>'
+      + '<span class="ck-harga">' + duRupiah(p.selling_price) + '</span>'
+      + '<span class="du-small ' + (habis ? 'du-badge du-badge--danger' : 'du-faint') + '">'
+      + (habis ? 'Habis' : 'Stok ' + duQty(p.stock) + ' ' + duEsc(p.unit)) + '</span>'
+      + '</button>';
+  }).join('');
+  ikon();
+}
+
+$('#kKatalog').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-tambah]');
+  if (!b) return;
+  tambahKeCart(b.dataset.tambah);
+});
+
+function tambahKeCart(id) {
+  var p = PRODUK.filter(function (x) { return x.id === id; })[0];
+  if (!p) return;
+  var ada = CART.filter(function (c) { return c.id === id; })[0];
+  var sudah = ada ? ada.qty : 0;
+  if (sudah + 1 > (+p.stock || 0)) {
+    duToast('Stok ' + p.name + ' hanya ' + duQty(p.stock) + ' ' + p.unit, true);
+    return;
+  }
+  if (ada) ada.qty += 1;
+  else CART.push({ id: id, nama: p.name, harga: +p.selling_price, unit: p.unit,
+                   stok: +p.stock, qty: 1, diskon: 0 });
+  gambarCart();
+}
+
+function gambarCart() {
+  if (!CART.length) {
+    $('#kCart').innerHTML = '<p class="du-muted du-small" style="padding:8px 0">Pilih produk di sebelah untuk mulai.</p>';
+  } else {
+    $('#kCart').innerHTML = CART.map(function (c, i) {
+      return '<div class="ck-citem">'
+        + '<div class="ck-citem__body">'
+        +   '<p class="du-row__title">' + duEsc(c.nama) + '</p>'
+        +   '<p class="du-faint du-small" style="margin:3px 0 0">' + duRupiah(c.harga) + ' &times; ' + duQty(c.qty)
+        +   ' = <b class="du-muted">' + duRupiah(c.harga * c.qty) + '</b></p>'
+        + '</div>'
+        + '<div class="ck-qty">'
+        +   '<button data-kurang="' + i + '" aria-label="Kurangi">&minus;</button>'
+        +   '<input inputmode="decimal" data-qty="' + i + '" value="' + duQty(c.qty) + '">'
+        +   '<button data-tambahi="' + i + '" aria-label="Tambah">+</button>'
+        + '</div>'
+        + '<button class="du-iconbtn du-iconbtn--plain" data-buang="' + i + '" aria-label="Hapus"><i data-lucide="trash-2" class="du-icon du-icon--sm"></i></button>'
+        + '</div>';
+    }).join('');
+  }
+  var sub = CART.reduce(function (a, c) { return a + Math.round(c.harga * c.qty); }, 0);
+  var dis = Math.min(Math.max(parseInt(($('#kDiskon').value || '0').replace(/\D/g, ''), 10) || 0, 0), sub);
+  $('#kSubtotal').textContent = duRupiah(sub);
+  $('#kTotal').textContent = duRupiah(sub - dis);
+  $('#kBayar').disabled = !CART.length;
+  ikon();
+}
+
+$('#kDiskon').addEventListener('input', gambarCart);
+$('#kKosong').addEventListener('click', function () { CART = []; IDEM = null; gambarCart(); });
+
+$('#kCart').addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.kurang != null) {
+    var i = +b.dataset.kurang;
+    CART[i].qty = Math.max(0, CART[i].qty - 1);
+    if (CART[i].qty === 0) CART.splice(i, 1);
+  } else if (b.dataset.tambahi != null) {
+    var j = +b.dataset.tambahi;
+    if (CART[j].qty + 1 > CART[j].stok) {
+      duToast('Stok ' + CART[j].nama + ' hanya ' + duQty(CART[j].stok) + ' ' + CART[j].unit, true); return;
+    }
+    CART[j].qty += 1;
+  } else if (b.dataset.buang != null) {
+    CART.splice(+b.dataset.buang, 1);
+  } else return;
+  gambarCart();
+});
+$('#kCart').addEventListener('change', function (e) {
+  var inp = e.target.closest('[data-qty]');
+  if (!inp) return;
+  var i = +inp.dataset.qty;
+  var v = parseFloat(String(inp.value).replace(',', '.')) || 0;
+  if (v <= 0) { CART.splice(i, 1); gambarCart(); return; }
+  if (v > CART[i].stok) {
+    duToast('Stok ' + CART[i].nama + ' hanya ' + duQty(CART[i].stok) + ' ' + CART[i].unit, true);
+    v = CART[i].stok;
+  }
+  CART[i].qty = v;
+  gambarCart();
+});
+
+/* ----------------------------------------------------------- pembayaran */
+$('#kBayar').addEventListener('click', function () {
+  if (!CART.length) return;
+  var sub = CART.reduce(function (a, c) { return a + Math.round(c.harga * c.qty); }, 0);
+  var dis = Math.min(Math.max(parseInt(($('#kDiskon').value || '0').replace(/\D/g, ''), 10) || 0, 0), sub);
+  var total = sub - dis;
+  /* Kunci idempoten dibuat SEKALI per keranjang, bukan per penekanan tombol:
+     itulah yang membuat klik ganda dan retry jaringan tidak pernah menjadi dua
+     transaksi. Ia baru diganti setelah checkout berhasil. */
+  if (!IDEM) IDEM = (crypto.randomUUID ? crypto.randomUUID()
+    : String(Date.now()) + '-' + Math.random().toString(36).slice(2));
+
+  bukaSheet('Pembayaran',
+    '<div class="ck-baris"><span class="du-muted">Subtotal</span><b>' + duRupiah(sub) + '</b></div>'
+  + (dis ? '<div class="ck-baris"><span class="du-muted">Diskon</span><b>&minus;' + duRupiah(dis) + '</b></div>' : '')
+  + '<div class="ck-total" style="margin-bottom:14px"><span class="du-eyebrow">Total</span>'
+  +   '<span class="du-num-md">' + duRupiah(total) + '</span></div>'
+  + '<div class="ck-msg" id="byMsg"></div>'
+  + '<div class="du-field"><span class="du-label">Metode</span>'
+  +   '<div class="du-seg du-seg--block" id="byMetode">'
+  +     '<button type="button" data-m="cash" class="is-active">Tunai</button>'
+  +     '<button type="button" data-m="transfer">Transfer</button>'
+  +     '<button type="button" data-m="qris">QRIS</button>'
+  +     '<button type="button" data-m="ewallet">E-wallet</button>'
+  +   '</div></div>'
+  + '<div class="du-field"><label class="du-label" for="byNominal">Nominal diterima</label>'
+  +   '<input class="du-input" id="byNominal" inputmode="numeric" value="' + total + '">'
+  +   '<span class="du-hint" id="byKembali">Kembalian Rp 0</span></div>'
+  + '<div class="du-field" id="byRefWrap" style="display:none">'
+  +   '<label class="du-label" for="byRef">Nomor referensi <span class="du-faint">(opsional)</span></label>'
+  +   '<input class="du-input" id="byRef" placeholder="4 digit terakhir / kode"></div>'
+  + '<div class="du-field"><label class="du-label" for="byCatatan">Catatan <span class="du-faint">(opsional)</span></label>'
+  +   '<input class="du-input" id="byCatatan" maxlength="160"></div>'
+  + '<button class="du-btn du-btn--block" id="bySelesai" data-total="' + total + '" data-diskon="' + dis + '">'
+  +   'Selesaikan &middot; ' + duRupiah(total) + '</button>');
+
+  var hitungKembali = function () {
+    var m = $('#byMetode .is-active').dataset.m;
+    var n = parseInt(($('#byNominal').value || '0').replace(/\D/g, ''), 10) || 0;
+    var k = n - total;
+    $('#byKembali').textContent = m === 'cash'
+      ? 'Kembalian ' + duRupiah(Math.max(k, 0))
+      : (k > 0 ? 'Nominal non-tunai tidak boleh melebihi total.' : 'Harus pas dengan total.');
+    $('#byKembali').style.color = (m !== 'cash' && k !== 0) || k < 0 ? 'var(--du-danger)' : '';
+  };
+  $('#byNominal').addEventListener('input', hitungKembali);
+  $('#byMetode').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-m]'); if (!b) return;
+    $$('#byMetode button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+    $('#byRefWrap').style.display = b.dataset.m === 'cash' ? 'none' : '';
+    if (b.dataset.m !== 'cash') $('#byNominal').value = total;
+    hitungKembali();
+  });
+  hitungKembali();
+  $('#bySelesai').addEventListener('click', function () { diam(selesaikan(this)); });
+});
+
+async function selesaikan(btn) {
+  var total = +btn.dataset.total, diskon = +btn.dataset.diskon;
+  var metode = $('#byMetode .is-active').dataset.m;
+  var nominal = parseInt(($('#byNominal').value || '0').replace(/\D/g, ''), 10) || 0;
+  if (nominal < total) { pesanBayar('Nominalnya kurang dari total.'); return; }
+  if (metode !== 'cash' && nominal !== total) {
+    pesanBayar('Pembayaran non-tunai harus pas dengan total. Kembalian hanya mungkin dari uang tunai.');
+    return;
+  }
+  /* disabled di try/finally: tanpa itu, klik dua kali cepat mengirim dua
+     permintaan, dan tombolnya tetap mati kalau permintaannya gagal. */
+  btn.disabled = true;
+  try {
+    var r = await DUAuth.rpc('du_checkout', {
+      p_store_id: TOKO.store_id,
+      p_items: CART.map(function (c) {
+        /* Hanya APA dan BERAPA BANYAK. Harga dibaca server dari baris produk
+           yang dikunci — kalau harga ikut dikirim dari sini, siapa pun yang
+           membuka DevTools bisa membeli apa saja seharga Rp 1. */
+        return { product_id: c.id, quantity: c.qty, discount_amount: c.diskon || 0 };
+      }),
+      p_payments: [{ method: metode, amount: nominal,
+                     reference_number: ($('#byRef') && $('#byRef').value) || null }],
+      p_discount: diskon,
+      p_notes: ($('#byCatatan').value || '').trim() || null,
+      p_idem_key: IDEM
+    });
+    CART = []; IDEM = null;
+    $('#kDiskon').value = '0';
+    gambarCart();
+    await muatMaster();
+    gambarKatalog();
+    tampilStruk(r, r.ulangan ? 'Transaksi ini sudah tercatat sebelumnya' : null);
+  } catch (e) {
+    btn.disabled = false;
+    pesanBayar(pesanGalat(e.message));
+    /* Kalau yang gagal adalah stok atau harga, master data di layar sudah tidak
+       sesuai server. Muat ulang supaya kasir tidak mencoba hal yang sama lagi. */
+    if (String(e.message).indexOf('stok-kurang') >= 0 || String(e.message).indexOf('produk-') >= 0) {
+      await muatMaster(); gambarKatalog();
+    }
+    throw e;
+  }
+}
+function pesanBayar(t) {
+  var el = $('#byMsg'); if (!el) { duToast(t, true); return; }
+  el.className = 'ck-msg is-err'; el.textContent = t;
+}
+
+/* ------------------------------------------------------------- struk */
+function strukHTML(r) {
+  var t = r.toko || {};
+  var h = '<div class="ck-struk">'
+    + '<h3>' + duEsc(t.nama || '') + '</h3>'
+    + (t.alamat ? '<p class="ck-sc" style="margin:0">' + duEsc(t.alamat) + '</p>' : '')
+    + (t.telepon ? '<p class="ck-sc" style="margin:0">' + duEsc(t.telepon) + '</p>' : '')
+    + '<div class="ck-sgaris"></div>'
+    + '<div class="ck-srow"><span>' + duEsc(r.invoice) + '</span><span>'
+    +   duTanggal(r.waktu, { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + duJam(r.waktu) + '</span></div>'
+    + (r.pelanggan ? '<div class="ck-srow"><span>' + duEsc(r.pelanggan.nama) + '</span><span>'
+        + duEsc(r.pelanggan.kode || '') + '</span></div>' : '')
+    + '<div class="ck-sgaris"></div>';
+  (r.item || []).forEach(function (i) {
+    h += '<div style="margin-bottom:4px">' + duEsc(i.nama)
+      + '<div class="ck-srow"><span>' + duQty(i.qty) + ' x ' + duAngka(i.harga)
+      + (i.diskon ? ' - ' + duAngka(i.diskon) : '') + '</span><span>' + duAngka(i.subtotal) + '</span></div></div>';
+  });
+  h += '<div class="ck-sgaris"></div>'
+    + '<div class="ck-srow"><span>Subtotal</span><span>' + duAngka(r.subtotal) + '</span></div>'
+    + (r.diskon ? '<div class="ck-srow"><span>Diskon</span><span>-' + duAngka(r.diskon) + '</span></div>' : '')
+    + '<div class="ck-srow" style="font-weight:700"><span>TOTAL</span><span>' + duAngka(r.total) + '</span></div>';
+  (r.bayar || []).forEach(function (p) {
+    h += '<div class="ck-srow"><span>' + duEsc(({ cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS', ewallet: 'E-wallet' })[p.metode] || p.metode)
+      + (p.ref ? ' (' + duEsc(p.ref) + ')' : '') + '</span><span>' + duAngka(p.nominal) + '</span></div>';
+  });
+  if (r.kembalian) h += '<div class="ck-srow"><span>Kembali</span><span>' + duAngka(r.kembalian) + '</span></div>';
+  if (r.status === 'voided') h += '<div class="ck-sgaris"></div><p class="ck-sc" style="font-weight:700;margin:0">** DIBATALKAN **</p>';
+  h += '<div class="ck-sgaris"></div>'
+    + (t.footer ? '<p class="ck-sc" style="margin:0">' + duEsc(t.footer) + '</p>' : '')
+    + '<p class="ck-sc" style="margin:4px 0 0">CuanKasir &middot; DigiUse</p>'
+    + '</div>';
+  return h;
+}
+
+function tampilStruk(r, catatan) {
+  bukaSheet('Struk ' + (r.invoice || ''),
+    (catatan ? '<div class="ck-msg is-info" style="display:block">' + duEsc(catatan) + '</div>' : '')
+    + (r.kembalian ? '<div class="du-card" style="margin-bottom:12px;text-align:center">'
+        + '<p class="du-eyebrow">Kembalian</p><div class="du-num-md" style="margin-top:4px">'
+        + duRupiah(r.kembalian) + '</div></div>' : '')
+    + strukHTML(r)
+    + '<div style="display:flex;gap:8px;margin-top:14px">'
+    +   '<button class="du-btn du-btn--ghost" style="flex:1" id="skTutup">Selesai</button>'
+    +   '<button class="du-btn" style="flex:1" id="skCetak">Cetak</button>'
+    + '</div>');
+  $('#skTutup').addEventListener('click', tutupSheet);
+  $('#skCetak').addEventListener('click', function () {
+    $('#cetakArea').innerHTML = strukHTML(r);
+    window.print();
+  });
+}
+
+/* =====================================================================
+   PRODUK
+   ===================================================================== */
+var pFilter = 'aktif';
+$('#pFilter').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-f]'); if (!b) return;
+  pFilter = b.dataset.f;
+  $$('#pFilter button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  gambarProduk();
+});
+$('#pCari').addEventListener('input', gambarProduk);
+
+function namaKategori(id) {
+  var k = KATEGORI.filter(function (x) { return x.id === id; })[0];
+  return k ? k.name : '';
+}
+
+function gambarProduk() {
+  var q = ($('#pCari').value || '').trim().toLowerCase();
+  var list = PRODUK.filter(function (p) {
+    if (pFilter === 'aktif' && !p.is_active) return false;
+    if (pFilter === 'arsip' && p.is_active) return false;
+    if (!q) return true;
+    return (p.name || '').toLowerCase().indexOf(q) >= 0 || (p.sku || '').toLowerCase().indexOf(q) >= 0;
+  });
+  if (!list.length) {
+    $('#pTabel').innerHTML = '<tr><td colspan="6"><span class="du-muted du-small">'
+      + (PRODUK.length ? 'Tidak ada produk yang cocok.' : 'Belum ada produk.') + '</span></td></tr>';
+    return;
+  }
+  $('#pTabel').innerHTML = list.map(function (p) {
+    var tipis = (+p.min_stock > 0) && (+p.stock <= +p.min_stock);
+    return '<tr>'
+      + '<td>' + duEsc(p.name)
+        + (p.sku ? ' <span class="du-chip">' + duEsc(p.sku) + '</span>' : '')
+        + (!p.is_active ? ' <span class="du-badge">Arsip</span>' : '')
+      + '</td>'
+      + '<td data-label="Kategori">' + (duEsc(namaKategori(p.category_id)) || '<span class="du-faint">&ndash;</span>') + '</td>'
+      + '<td data-label="Modal" class="is-num">' + duRupiah(p.cost_price) + '</td>'
+      + '<td data-label="Jual" class="is-num">' + duRupiah(p.selling_price) + '</td>'
+      + '<td data-label="Stok" class="is-num">' + duQty(p.stock) + ' ' + duEsc(p.unit)
+        + (tipis ? ' <span class="du-badge du-badge--warning">Tipis</span>' : '') + '</td>'
+      + '<td>' + (bolehKelola()
+          ? '<button class="du-btn du-btn--sm du-btn--ghost" data-edit="' + duEsc(p.id) + '">Ubah</button>'
+          : '') + '</td>'
+      + '</tr>';
+  }).join('');
+}
+
+$('#hdAksi').addEventListener('click', function () {
+  if (this.dataset.aksi === 'produk-baru') sheetProduk(null);
+});
+$('#pTabel').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-edit]'); if (!b) return;
+  sheetProduk(PRODUK.filter(function (p) { return p.id === b.dataset.edit; })[0]);
+});
+
+function sheetProduk(p) {
+  var baru = !p;
+  bukaSheet(baru ? 'Produk baru' : 'Ubah produk',
+    '<div class="ck-msg" id="prMsg"></div>'
+  + '<div class="du-field"><label class="du-label" for="prNama">Nama</label>'
+  +   '<input class="du-input" id="prNama" maxlength="160" value="' + duEsc(p ? p.name : '') + '"></div>'
+  + '<div class="du-field"><label class="du-label" for="prKat">Kategori</label>'
+  +   '<select class="du-input" id="prKat"><option value="">&ndash; tanpa kategori &ndash;</option>'
+  +   KATEGORI.map(function (k) {
+        return '<option value="' + duEsc(k.id) + '"'
+          + (p && p.category_id === k.id ? ' selected' : '') + '>' + duEsc(k.name) + '</option>'; }).join('')
+  +   '</select></div>'
+  + '<div style="display:flex;gap:10px">'
+  +   '<div class="du-field" style="flex:1"><label class="du-label" for="prModal">Harga modal</label>'
+  +     '<input class="du-input" id="prModal" inputmode="numeric" value="' + (p ? p.cost_price : 0) + '"></div>'
+  +   '<div class="du-field" style="flex:1"><label class="du-label" for="prJual">Harga jual</label>'
+  +     '<input class="du-input" id="prJual" inputmode="numeric" value="' + (p ? p.selling_price : 0) + '"></div>'
+  + '</div>'
+  + '<div style="display:flex;gap:10px">'
+  +   '<div class="du-field" style="flex:1"><label class="du-label" for="prUnit">Satuan</label>'
+  +     '<input class="du-input" id="prUnit" maxlength="16" value="' + duEsc(p ? p.unit : 'pcs') + '"></div>'
+  +   '<div class="du-field" style="flex:1"><label class="du-label" for="prMin">Stok minimum</label>'
+  +     '<input class="du-input" id="prMin" inputmode="decimal" value="' + (p ? p.min_stock : 0) + '"></div>'
+  + '</div>'
+  + '<div style="display:flex;gap:10px">'
+  +   '<div class="du-field" style="flex:1"><label class="du-label" for="prSku">SKU <span class="du-faint">(opsional)</span></label>'
+  +     '<input class="du-input" id="prSku" maxlength="40" value="' + duEsc(p ? (p.sku || '') : '') + '"></div>'
+  +   '<div class="du-field" style="flex:1"><label class="du-label" for="prBar">Barcode <span class="du-faint">(opsional)</span></label>'
+  +     '<input class="du-input" id="prBar" maxlength="40" value="' + duEsc(p ? (p.barcode || '') : '') + '"></div>'
+  + '</div>'
+  + (baru
+      ? '<div class="du-field"><label class="du-label" for="prStok">Stok awal</label>'
+      +   '<input class="du-input" id="prStok" inputmode="decimal" value="0">'
+      +   '<span class="du-hint">Dicatat sebagai pergerakan stok "stok awal".</span></div>'
+      : '<p class="du-hint" style="margin:0 0 12px">Stok diubah dari menu Stok, supaya alasan dan pelakunya tercatat.</p>')
+  + '<button class="du-btn du-btn--block" id="prSimpan" data-id="' + duEsc(p ? p.id : '') + '">'
+  +   (baru ? 'Simpan produk' : 'Simpan perubahan') + '</button>'
+  + (baru ? '' : '<button class="du-btn du-btn--ghost du-btn--block" id="prArsip" style="margin-top:8px">'
+      + (p.is_active ? 'Arsipkan produk' : 'Aktifkan kembali') + '</button>'));
+
+  $('#prSimpan').addEventListener('click', function () { diam(simpanProduk(this, baru)); });
+  if (!baru) $('#prArsip').addEventListener('click', function () { diam(arsipProduk(p)); });
+}
+
+var angkaDari = function (id) {
+  return parseInt(String($('#' + id).value || '0').replace(/\D/g, ''), 10) || 0;
+};
+var desimalDari = function (id) {
+  return parseFloat(String($('#' + id).value || '0').replace(',', '.')) || 0;
+};
+
+async function simpanProduk(btn, baru) {
+  var nama = ($('#prNama').value || '').trim();
+  if (!nama) { $('#prMsg').className = 'ck-msg is-err'; $('#prMsg').textContent = 'Nama produk wajib diisi.'; return; }
+  var body = {
+    store_id: TOKO.store_id,
+    name: nama,
+    category_id: $('#prKat').value || null,
+    cost_price: angkaDari('prModal'),
+    selling_price: angkaDari('prJual'),
+    min_stock: desimalDari('prMin'),
+    unit: ($('#prUnit').value || 'pcs').trim(),
+    sku: ($('#prSku').value || '').trim() || null,
+    barcode: ($('#prBar').value || '').trim() || null,
+    updated_at: new Date().toISOString()
+  };
+  btn.disabled = true;
+  try {
+    if (baru) {
+      var stokAwal = desimalDari('prStok');
+      var r = await DUAuth.api('du_products', {
+        method: 'POST', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(body)
+      });
+      var dibuat = r && r[0];
+      /* Stok awal TIDAK ditulis ke kolom stock langsung: lewat du_adjust_stock
+         supaya ledger pergerakan stok lengkap sejak baris pertama. Laporan stok
+         yang kehilangan baris pertamanya tidak bisa direkonsiliasi. */
+      if (dibuat && stokAwal > 0) {
+        await DUAuth.rpc('du_adjust_stock', {
+          p_product_id: dibuat.id, p_quantity_change: stokAwal,
+          p_notes: 'stok awal saat produk dibuat', p_type: 'initial'
+        });
+      }
+    } else {
+      await DUAuth.api('du_products?id=eq.' + btn.dataset.id, {
+        method: 'PATCH', body: JSON.stringify(body)
+      });
+    }
+    await muatMaster();
+    tutupSheet();
+    gambarProduk();
+    duToast(baru ? 'Produk ditambahkan' : 'Produk diperbarui');
+  } finally { btn.disabled = false; }
+}
+
+async function arsipProduk(p) {
+  /* Produk yang sudah punya riwayat transaksi DIARSIPKAN, bukan dihapus
+     (PRD bab 6.3). Snapshot di transaction_items membuat laporan lama tetap
+     benar meski produknya diarsipkan. */
+  if (p.is_active && !confirm('Arsipkan ' + p.name + '?\n\n'
+      + 'Produk ini hilang dari katalog kasir, tetapi transaksi dan laporan lama '
+      + 'tetap utuh. Bisa diaktifkan kembali kapan saja.')) return;
+  await DUAuth.api('du_products?id=eq.' + p.id, {
+    method: 'PATCH', body: JSON.stringify({ is_active: !p.is_active, updated_at: new Date().toISOString() })
+  });
+  await muatMaster();
+  tutupSheet();
+  gambarProduk();
+  duToast(p.is_active ? 'Produk diarsipkan' : 'Produk diaktifkan');
+}
+
+/* =====================================================================
+   STOK
+   ===================================================================== */
+$('#sTab').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-s]'); if (!b) return;
+  $$('#sTab button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  $('#sPanelStok').style.display = b.dataset.s === 'stok' ? '' : 'none';
+  $('#sPanelRiwayat').style.display = b.dataset.s === 'riwayat' ? '' : 'none';
+  if (b.dataset.s === 'riwayat') diam(muatRiwayatStok());
+});
+
+function gambarStok() {
+  var list = PRODUK.filter(function (p) { return p.is_active; });
+  $('#sTabel').innerHTML = list.length ? list.map(function (p) {
+    var tipis = (+p.min_stock > 0) && (+p.stock <= +p.min_stock);
+    return '<tr>'
+      + '<td>' + duEsc(p.name) + (tipis ? ' <span class="du-badge du-badge--warning">Tipis</span>' : '') + '</td>'
+      + '<td data-label="Stok" class="is-num">' + duQty(p.stock) + ' ' + duEsc(p.unit) + '</td>'
+      + '<td data-label="Min" class="is-num">' + duQty(p.min_stock) + '</td>'
+      + '<td>' + (bolehKelola()
+          ? '<button class="du-btn du-btn--sm du-btn--soft" data-stok="' + duEsc(p.id) + '">Ubah stok</button>'
+          : '<span class="du-faint du-small">lihat saja</span>') + '</td>'
+      + '</tr>';
+  }).join('') : '<tr><td colspan="4"><span class="du-muted du-small">Belum ada produk aktif.</span></td></tr>';
+}
+
+$('#sTabel').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-stok]'); if (!b) return;
+  sheetStok(PRODUK.filter(function (p) { return p.id === b.dataset.stok; })[0]);
+});
+
+function sheetStok(p) {
+  bukaSheet('Ubah stok',
+    '<div class="du-card" style="margin-bottom:14px">'
+  +   '<p class="du-eyebrow">Produk</p><h3 class="du-h3" style="margin:4px 0 2px">' + duEsc(p.name) + '</h3>'
+  +   '<p class="du-muted du-small" style="margin:0">Stok sekarang ' + duQty(p.stock) + ' ' + duEsc(p.unit) + '</p></div>'
+  + '<div class="ck-msg" id="stkMsg"></div>'
+  + '<div class="du-field"><span class="du-label">Jenis</span>'
+  +   '<div class="du-seg du-seg--block" id="stkJenis">'
+  +     '<button type="button" data-t="purchase" class="is-active">Barang masuk</button>'
+  +     '<button type="button" data-t="adjustment">Koreksi</button>'
+  +   '</div></div>'
+  + '<div class="du-field"><label class="du-label" for="stkJml">Perubahan</label>'
+  +   '<input class="du-input" id="stkJml" inputmode="decimal" placeholder="12 atau -3">'
+  +   '<span class="du-hint">Angka positif menambah, negatif mengurangi.</span></div>'
+  + '<div class="du-field"><label class="du-label" for="stkAlasan">Alasan</label>'
+  +   '<input class="du-input" id="stkAlasan" maxlength="160" placeholder="kiriman dari supplier / barang rusak">'
+  +   '<span class="du-hint">Wajib. Tanpa alasan, selisih stok nanti tidak bisa dijelaskan.</span></div>'
+  + '<button class="du-btn du-btn--block" id="stkSimpan">Simpan perubahan stok</button>');
+
+  $('#stkJenis').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-t]'); if (!b) return;
+    $$('#stkJenis button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  });
+  $('#stkSimpan').addEventListener('click', function () { diam(simpanStok(this, p)); });
+}
+
+async function simpanStok(btn, p) {
+  var jml = parseFloat(String($('#stkJml').value || '').replace(',', '.'));
+  var alasan = ($('#stkAlasan').value || '').trim();
+  var el = $('#stkMsg');
+  if (!jml) { el.className = 'ck-msg is-err'; el.textContent = 'Isi dulu jumlah perubahannya.'; return; }
+  if (alasan.length < 3) { el.className = 'ck-msg is-err'; el.textContent = 'Alasannya wajib, minimal 3 huruf.'; return; }
+  btn.disabled = true;
+  try {
+    var r = await DUAuth.rpc('du_adjust_stock', {
+      p_product_id: p.id, p_quantity_change: jml, p_notes: alasan,
+      p_type: $('#stkJenis .is-active').dataset.t
+    });
+    await muatMaster();
+    tutupSheet();
+    gambarStok();
+    duToast('Stok ' + p.name + ' jadi ' + duQty(r.stok) + ' ' + p.unit);
+  } catch (e) {
+    el.className = 'ck-msg is-err'; el.textContent = pesanGalat(e.message);
+    throw e;
+  } finally { btn.disabled = false; }
+}
+
+async function muatRiwayatStok() {
+  var rows = await DUAuth.api('du_stock_movements?select=*&store_id=eq.' + TOKO.store_id
+    + '&order=created_at.desc&limit=100');
+  var nama = {};
+  PRODUK.forEach(function (p) { nama[p.id] = p.name; });
+  var JENIS = { initial: 'Stok awal', purchase: 'Masuk', sale: 'Penjualan', void: 'Pembatalan', adjustment: 'Koreksi' };
+  $('#sRiwayat').innerHTML = rows.length ? rows.map(function (m) {
+    var naik = (+m.quantity_change) > 0;
+    return '<tr>'
+      + '<td>' + duEsc(nama[m.product_id] || '(produk dihapus)') + '</td>'
+      + '<td data-label="Jenis"><span class="du-chip">' + duEsc(JENIS[m.movement_type] || m.movement_type) + '</span></td>'
+      + '<td data-label="Perubahan" class="is-num" style="color:' + (naik ? 'var(--du-success)' : 'var(--du-danger)') + '">'
+        + (naik ? '+' : '') + duQty(m.quantity_change) + '</td>'
+      + '<td data-label="Jadi" class="is-num">' + duQty(m.stock_after) + '</td>'
+      + '<td data-label="Catatan">' + (m.notes ? duEsc(m.notes) : '<span class="du-faint">&ndash;</span>') + '</td>'
+      + '<td data-label="Waktu">' + duTanggal(m.created_at, { day: 'numeric', month: 'short' }) + ' ' + duJam(m.created_at) + '</td>'
+      + '</tr>';
+  }).join('') : '<tr><td colspan="6"><span class="du-muted du-small">Belum ada pergerakan stok.</span></td></tr>';
+}
+
+/* =====================================================================
+   TRANSAKSI
+   ===================================================================== */
+var TRX = [];
+async function muatTransaksi() {
+  TRX = await DUAuth.api('du_transactions?select=*&store_id=eq.' + TOKO.store_id
+    + '&order=created_at.desc&limit=100');
+  gambarTransaksi();
+}
+$('#tCari').addEventListener('input', gambarTransaksi);
+
+function gambarTransaksi() {
+  var q = ($('#tCari').value || '').trim().toLowerCase();
+  var list = TRX.filter(function (t) {
+    return !q || (t.invoice_number || '').toLowerCase().indexOf(q) >= 0;
+  });
+  $('#tTabel').innerHTML = list.length ? list.map(function (t) {
+    return '<tr>'
+      + '<td>' + duEsc(t.invoice_number) + '</td>'
+      + '<td data-label="Waktu">' + duTanggal(t.created_at, { day: 'numeric', month: 'short' }) + ' ' + duJam(t.created_at) + '</td>'
+      + '<td data-label="Total" class="is-num">' + duRupiah(t.total_amount) + '</td>'
+      + '<td data-label="Status">' + (t.status === 'voided'
+          ? '<span class="du-badge du-badge--danger">Dibatalkan</span>'
+          : '<span class="du-badge du-badge--success">Selesai</span>') + '</td>'
+      + '<td><button class="du-btn du-btn--sm du-btn--ghost" data-lihat="' + duEsc(t.id) + '">Lihat</button></td>'
+      + '</tr>';
+  }).join('') : '<tr><td colspan="5"><span class="du-muted du-small">'
+      + (TRX.length ? 'Tidak ada nota yang cocok.' : 'Belum ada transaksi.') + '</span></td></tr>';
+}
+
+$('#tTabel').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-lihat]'); if (!b) return;
+  diam(lihatTrx(b.dataset.lihat));
+});
+
+async function lihatTrx(id) {
+  var r = await DUAuth.rpc('du_receipt', { p_trx: id });
+  bukaSheet('Nota ' + (r.invoice || ''),
+    strukHTML(r)
+  + '<div style="display:flex;gap:8px;margin-top:14px">'
+  +   '<button class="du-btn du-btn--ghost" style="flex:1" id="skCetak">Cetak</button>'
+  +   (r.status === 'completed' && bolehKelola()
+        ? '<button class="du-btn du-btn--danger" style="flex:1" id="skVoid">Batalkan</button>' : '')
+  + '</div>');
+  $('#skCetak').addEventListener('click', function () {
+    $('#cetakArea').innerHTML = strukHTML(r); window.print();
+  });
+  if ($('#skVoid')) $('#skVoid').addEventListener('click', function () { diam(voidTrx(r)); });
+}
+
+async function voidTrx(r) {
+  var alasan = prompt('Batalkan nota ' + r.invoice + ' (' + duRupiah(r.total) + ')?\n\n'
+    + 'Stok barangnya akan dikembalikan, dan nota ini keluar dari omzet serta laporan laba. '
+    + 'Nota tidak dihapus — statusnya jadi "dibatalkan" dan tercatat di audit.\n\n'
+    + 'Alasan pembatalan:');
+  if (alasan === null) return;
+  if (alasan.trim().length < 3) { duToast('Alasannya wajib, minimal 3 huruf.', true); return; }
+  var h = await DUAuth.rpc('du_void_transaction', { p_trx: r.transaction_id, p_reason: alasan.trim() });
+  if (!h.ok) { duToast('Nota ini sudah dibatalkan sebelumnya.', true); }
+  else duToast('Nota ' + r.invoice + ' dibatalkan, stok dikembalikan');
+  tutupSheet();
+  await muatMaster();
+  await muatTransaksi();
+}
+
+/* =====================================================================
+   LAPORAN
+   ===================================================================== */
+var lRentang = '7';
+var LAP = null;
+$('#lRentang').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-r]'); if (!b) return;
+  lRentang = b.dataset.r;
+  $$('#lRentang button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  diam(muatLaporan());
+});
+
+async function muatLaporan() {
+  if (!bolehKelola()) return;
+  var kini = new Date(), dari, sampai = kini;
+  if (lRentang === 'bulan') dari = new Date(kini.getFullYear(), kini.getMonth(), 1);
+  else { dari = new Date(kini); dari.setDate(dari.getDate() - (+lRentang - 1)); }
+  var iso = function (d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+      + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  LAP = await DUAuth.rpc('du_report_ringkas', {
+    p_store_id: TOKO.store_id, p_dari: iso(dari), p_sampai: iso(sampai)
+  });
+
+  $('#lOmzet').textContent = duRupiah(LAP.omzet).replace('Rp ', 'Rp ');
+  $('#lPeriode').textContent = duTanggal(LAP.dari + 'T00:00:00', { day: 'numeric', month: 'short' })
+    + ' – ' + duTanggal(LAP.sampai + 'T00:00:00', { day: 'numeric', month: 'short' });
+  $('#lTrx').textContent = duAngka(LAP.transaksi);
+  $('#lVoid').textContent = LAP.void ? duAngka(LAP.void) + ' dibatalkan' : 'tidak ada yang dibatalkan';
+  $('#lHpp').textContent = duRupiah(LAP.hpp);
+  $('#lLaba').textContent = duRupiah(LAP.laba_kotor);
+
+  var hari = LAP.per_hari || [];
+  var maks = Math.max.apply(null, hari.map(function (x) { return +x.omzet || 0; }).concat([1]));
+  $('#lBars').innerHTML = hari.length ? hari.slice(-14).map(function (x) {
+    return '<div><i style="--v:' + Math.max(Math.round(((+x.omzet || 0) / maks) * 100), 3) + '%"></i>'
+      + '<span>' + new Date(x.tgl + 'T00:00:00').getDate() + '</span></div>';
+  }).join('') : '<p class="du-muted du-small">Belum ada data.</p>';
+
+  var LBL = { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS', ewallet: 'E-wallet' };
+  var met = LAP.per_metode || {};
+  var kunci = Object.keys(met);
+  $('#lMetode').innerHTML = kunci.length ? kunci.map(function (k) {
+    return '<div class="ck-baris"><span class="du-muted">' + duEsc(LBL[k] || k) + '</span>'
+      + '<b>' + duRupiah(met[k]) + '</b></div>';
+  }).join('') : '<p class="du-muted du-small" style="margin:0">Belum ada pembayaran tercatat.</p>';
+
+  var top = LAP.terlaris || [];
+  $('#lTerlaris').innerHTML = top.length ? top.map(function (x) {
+    return '<tr><td>' + duEsc(x.nama) + '</td>'
+      + '<td data-label="Terjual" class="is-num">' + duQty(x.qty) + '</td>'
+      + '<td data-label="Nilai" class="is-num">' + duRupiah(x.nilai) + '</td></tr>';
+  }).join('') : '<tr><td colspan="3"><span class="du-muted du-small">Belum ada penjualan pada periode ini.</span></td></tr>';
+}
+
+/* Ekspor CSV, bukan PDF/Excel: susunan ini tanpa build step, jadi tidak ada
+   jsPDF/SheetJS. CSV dibuka Excel dan Google Sheets apa adanya. Pemisahnya
+   titik koma karena Excel berlokal Indonesia membaca koma sebagai desimal. */
+$('#lEkspor').addEventListener('click', function () {
+  if (!LAP) return;
+  var baris = [['Produk', 'Terjual', 'Nilai']];
+  (LAP.terlaris || []).forEach(function (x) { baris.push([x.nama, x.qty, x.nilai]); });
+  baris.push([]);
+  baris.push(['Omzet bersih', LAP.omzet]);
+  baris.push(['HPP', LAP.hpp]);
+  baris.push(['Laba kotor', LAP.laba_kotor]);
+  baris.push(['Transaksi', LAP.transaksi]);
+  baris.push(['Dibatalkan', LAP['void']]);
+  var csv = '﻿' + baris.map(function (r) {
+    return r.map(function (sel) {
+      var s = String(sel == null ? '' : sel);
+      return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(';');
+  }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'laporan-' + LAP.dari + '-sd-' + LAP.sampai + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  duToast('Laporan diunduh');
+});
+
+/* =====================================================================
+   PENGATURAN
+   ===================================================================== */
+async function muatPengaturan() {
+  gambarKategori();
+  if (bolehKelola()) {
+    var a = await DUAuth.rpc('du_member_list', { p_store_id: TOKO.store_id });
+    $('#agTabel').innerHTML = (a || []).map(function (m) {
+      var PERAN = { owner: 'Pemilik', admin: 'Admin', cashier: 'Kasir' };
+      return '<tr><td>' + duEsc(m.email) + (m.saya ? ' <span class="du-chip">Anda</span>' : '') + '</td>'
+        + '<td data-label="Peran">' + duEsc(PERAN[m.peran] || m.peran) + '</td>'
+        + '<td>' + (bolehMilik() && m.peran !== 'owner'
+            ? '<button class="du-btn du-btn--sm du-btn--ghost" data-keluarkan="' + duEsc(m.email) + '">Keluarkan</button>'
+            : '') + '</td></tr>';
+    }).join('');
+  }
+}
+
+function gambarKategori() {
+  $('#katList').innerHTML = KATEGORI.length
+    ? KATEGORI.map(function (k) {
+        return '<span class="du-chip" style="margin:0 4px 4px 0">' + duEsc(k.name) + '</span>'; }).join('')
+    : '<span class="du-muted du-small">Belum ada kategori.</span>';
+  $('#katBaru').disabled = !bolehKelola();
+  $('#katSimpan').style.display = bolehKelola() ? '' : 'none';
+}
+
+$('#katSimpan').addEventListener('click', function () {
+  var nama = ($('#katBaru').value || '').trim();
+  if (!nama) return;
+  diam(DUAuth.api('du_categories', {
+    method: 'POST', body: JSON.stringify({ store_id: TOKO.store_id, name: nama })
+  }).then(function () {
+    $('#katBaru').value = '';
+    return muatMaster();
+  }).then(function () { gambarKategori(); duToast('Kategori ditambahkan'); }));
+});
+
+$('#stSimpan').addEventListener('click', function () {
+  var btn = this;
+  var nama = ($('#stNama').value || '').trim();
+  if (!nama) { $('#stMsg').className = 'ck-msg is-err'; $('#stMsg').textContent = 'Nama toko wajib diisi.'; return; }
+  btn.disabled = true;
+  diam(DUAuth.api('du_stores?id=eq.' + TOKO.store_id, {
+    method: 'PATCH', body: JSON.stringify({
+      name: nama,
+      phone: ($('#stTelepon').value || '').trim() || null,
+      address: ($('#stAlamat').value || '').trim() || null,
+      receipt_footer: ($('#stFooter').value || '').trim() || null,
+      updated_at: new Date().toISOString()
+    })
+  }).then(function () {
+    TOKO.nama = nama;
+    TOKO.phone = ($('#stTelepon').value || '').trim() || null;
+    TOKO.address = ($('#stAlamat').value || '').trim() || null;
+    TOKO.receipt_footer = ($('#stFooter').value || '').trim() || null;
+    $('#dbNamaToko').textContent = nama;
+    $('#hdSub').textContent = nama;
+    $('#stMsg').className = 'ck-msg is-ok';
+    $('#stMsg').textContent = 'Tersimpan.';
+    duToast('Profil toko disimpan');
+  })).then(function () { btn.disabled = false; });
+});
+
+$('#agTambah').addEventListener('click', function () {
+  bukaSheet('Tambah anggota toko',
+    '<div class="ck-msg" id="agMsg"></div>'
+  + '<div class="du-field"><label class="du-label" for="agEmail">Email</label>'
+  +   '<input class="du-input" id="agEmail" type="email" placeholder="kasir@contoh.com">'
+  +   '<span class="du-hint">Orangnya harus sudah mendaftar di CuanKasir lebih dulu. '
+  +   'Ia tidak perlu membeli apa pun — haknya ikut dari pembelian Anda.</span></div>'
+  + '<div class="du-field"><span class="du-label">Peran</span>'
+  +   '<div class="du-seg du-seg--block" id="agPeran">'
+  +     '<button type="button" data-p="cashier" class="is-active">Kasir</button>'
+  +     '<button type="button" data-p="admin">Admin toko</button>'
+  +   '</div>'
+  +   '<span class="du-hint">Kasir: boleh berjualan, melihat produk dan stok, dan hanya '
+  +   'melihat transaksinya sendiri. Admin: semuanya kecuali mengelola anggota.</span></div>'
+  + '<button class="du-btn du-btn--block" id="agSimpan">Tambahkan</button>');
+
+  $('#agPeran').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-p]'); if (!b) return;
+    $$('#agPeran button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  });
+  $('#agSimpan').addEventListener('click', function () { diam(simpanAnggota(this)); });
+});
+
+async function simpanAnggota(btn) {
+  var email = ($('#agEmail').value || '').trim();
+  var el = $('#agMsg');
+  if (!email) { el.className = 'ck-msg is-err'; el.textContent = 'Isi dulu emailnya.'; return; }
+  btn.disabled = true;
+  try {
+    var r = await DUAuth.rpc('du_member_add', {
+      p_store_id: TOKO.store_id, p_email: email, p_role: $('#agPeran .is-active').dataset.p
+    });
+    if (!r.ok) {
+      el.className = 'ck-msg is-err';
+      el.innerHTML = 'Email <b>' + duEsc(r.email) + '</b> belum punya akun CuanKasir. '
+        + 'Minta orangnya mendaftar dulu, lalu tambahkan lagi di sini.'
+        + (r.mirip ? '<br><br>Yang <b>sudah</b> terdaftar adalah <b>' + duEsc(r.mirip) + '</b>. '
+            + 'Gmail menganggap keduanya satu kotak surat, tetapi akunnya tetap dua yang berbeda.' : '');
+      return;
+    }
+    tutupSheet();
+    await muatPengaturan();
+    duToast(r.email + ' ditambahkan sebagai ' + (r.peran === 'admin' ? 'admin toko' : 'kasir'));
+  } finally { btn.disabled = false; }
+}
+
+$('#agTabel').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-keluarkan]'); if (!b) return;
+  var email = b.dataset.keluarkan;
+  if (!confirm('Keluarkan ' + email + ' dari toko ini?\n\n'
+    + 'Ia tidak bisa lagi membuka toko ini. Transaksi yang sudah ia catat tetap utuh. '
+    + 'Akunnya sendiri tidak dihapus.')) return;
+  diam(DUAuth.rpc('du_member_remove', { p_store_id: TOKO.store_id, p_email: email })
+    .then(function () { duToast(email + ' dikeluarkan'); return muatPengaturan(); }));
+});
+
+$('#stKeluar').addEventListener('click', function () {
+  if (confirm('Keluar dari akun ini?')) DUAuth.keluar();
+});
+
+/* Mode gelap: pilihan per perangkat, jadi localStorage adalah tempat yang benar
+   untuknya — bukan database. */
+(function () {
+  var simpan = null;
+  try { simpan = localStorage.getItem('digiuse-tema'); } catch (e) {}
+  if (simpan === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  $('#stGelap').checked = simpan === 'dark';
+  $('#stGelap').addEventListener('change', function () {
+    var t = this.checked ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('digiuse-tema', t); } catch (e) {}
+  });
+})();
+
+/* ======================================================= onboarding toko */
+$('#obJenis').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-jenis]'); if (!b) return;
+  $$('#obJenis button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+});
+$('#formToko').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var btn = $('#btnBuatToko');
+  btn.disabled = true;
+  DUAuth.rpc('du_create_store', {
+    p_name: ($('#obNama').value || '').trim(),
+    p_business_type: $('#obJenis .is-active').dataset.jenis,
+    p_phone: ($('#obTelepon').value || '').trim() || null,
+    p_address: ($('#obAlamat').value || '').trim() || null
+  }).then(function () { return mulai(); })
+    .catch(function (err) {
+      var m = $('#obMsg'); m.className = 'ck-msg is-err'; m.textContent = pesanGalat(err.message);
+    })
+    .then(function () { btn.disabled = false; });
+});
+
+/* ------------------------------------------------------------------ mulai */
+ikon();
+diam(mulai());
+</script>
+</body>
+</html>

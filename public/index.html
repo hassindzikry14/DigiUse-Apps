@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DigiUse</title>
+<meta name="description" content="DigiUse membuat alat kerja berbasis web untuk usaha kecil di Indonesia.">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/digiuse-ui.css">
+<style>
+  /* Halaman brand, bukan app: tidak ada shell bernavigasi, jadi .du-root di sini
+     boleh menggulir seperti halaman biasa. */
+  .du-root{height:auto; min-height:100dvh; overflow:visible}
+  .hm-wrap{max-width:860px; margin:0 auto; padding:28px 18px 56px}
+  .hm-top{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:44px}
+  .hm-mark{display:flex; align-items:center; gap:10px; font-weight:800; font-size:17px; letter-spacing:-.02em}
+  .hm-mark b{color:var(--du-primary); font-weight:800}
+  .hm-hero h1{font-size:clamp(28px,22px + 2.4cqi,44px); font-weight:800; letter-spacing:-.035em; line-height:1.08; margin:0 0 14px}
+  .hm-hero p{font-size:15.5px; color:var(--du-text-2); margin:0; max-width:52ch}
+  .hm-grid{display:grid; gap:14px; grid-template-columns:minmax(0,1fr); margin-top:36px}
+  @container du (min-width:640px){ .hm-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .hm-app{display:flex; flex-direction:column; gap:10px; text-decoration:none; color:inherit}
+  .hm-app:hover{border-color:var(--du-border-strong)}
+  .hm-foot{margin-top:52px; padding-top:20px; border-top:1px solid var(--du-border); font-size:12.5px; color:var(--du-text-3)}
+</style>
+</head>
+<body style="margin:0">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="du-logo-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#6AA8FF"/></linearGradient></defs>
+  <symbol id="du-logo" viewBox="0 0 100 100">
+    <path style="fill:var(--du-logo-ink,#1A1F36)" d="M24 12H54c22 0 38 17 38 38S76 88 54 88H44V72h10c12 0 21-10 21-22S66 28 54 28H40z"/>
+    <rect x="44" y="38" width="12" height="50" style="fill:var(--du-logo-ink,#1A1F36)"/>
+    <path style="fill:var(--du-logo-ink,#1A1F36)" d="M56 41l12 9-12 9z"/>
+    <path fill="url(#du-logo-grad)" d="M22 88 44 66v22z"/>
+    <rect x="6" y="34" width="12" height="12" rx="2.5" fill="#2F6BFF"/>
+    <rect x="21" y="47" width="14" height="14" rx="2.5" fill="#4D8BFF"/>
+    <rect x="9" y="64" width="10" height="10" rx="2.5" fill="#2F6BFF"/>
+  </symbol>
+</svg>
+
+<div class="du-root">
+  <div class="hm-wrap">
+
+    <header class="hm-top">
+      <div class="hm-mark">
+        <svg width="30" height="30" aria-hidden="true"><use href="#du-logo"/></svg>
+        <span>Digi<b>Use</b></span>
+      </div>
+      <a class="du-btn du-btn--ghost du-btn--sm" href="/cuankasir/">Masuk</a>
+    </header>
+
+    <section class="hm-hero">
+      <p class="du-eyebrow">Alat kerja untuk usaha kecil</p>
+      <h1>Satu alat untuk satu pekerjaan, dan benar-benar dipakai setiap hari.</h1>
+      <p>
+        DigiUse membuat aplikasi web ringan untuk warung, koperasi, dan usaha kecil
+        di Indonesia. Dibuka dari browser apa pun, tidak perlu dipasang, dan datanya
+        milik usaha Anda sendiri.
+      </p>
+    </section>
+
+    <section class="hm-grid" id="daftarApp"></section>
+
+    <footer class="hm-foot">
+      DigiUse &middot; dibuat di Indonesia.
+      <span class="du-faint">Butuh bantuan akses? Hubungi admin dengan menyebutkan email yang Anda pakai.</span>
+    </footer>
+
+  </div>
+</div>
+
+<script src="/du-config.js"></script>
+<script>
+/* Daftar app digambar dari window.DU.PRODUK supaya menambah app kedua nanti
+   cukup satu baris di du-config.js, bukan menyunting halaman ini juga. */
+(function () {
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var html = '';
+  Object.keys(window.DU.PRODUK).forEach(function (k) {
+    var p = window.DU.PRODUK[k];
+    html += '<a class="du-card hm-app" href="' + esc(p.jalur) + '">'
+         +    '<p class="du-eyebrow">App</p>'
+         +    '<h2 class="du-h2">' + esc(p.nama) + '</h2>'
+         +    '<p class="du-muted du-small" style="margin:0">' + esc(p.ket) + '</p>'
+         +    '<span class="du-link" style="margin-top:4px">Buka &rarr;</span>'
+         +  '</a>';
+  });
+  document.getElementById('daftarApp').innerHTML = html;
+})();
+</script>
+</body>
+</html>

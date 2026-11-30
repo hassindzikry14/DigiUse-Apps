@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Akses DigiUse</title>
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/digiuse-ui.css">
+<style>
+  .ad-gate{position:absolute; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:var(--du-bg)}
+  .ad-gate__box{width:min(400px,100%)}
+  .ad-msg{display:none; padding:10px 12px; border-radius:var(--du-r-sm); font-size:12.5px; font-weight:600; margin-bottom:12px}
+  .ad-msg.is-err{display:block; background:var(--du-danger-soft); color:var(--du-danger)}
+  .ad-msg.is-ok{display:block; background:var(--du-success-soft); color:var(--du-success)}
+  .ad-msg.is-info{display:block; background:var(--du-primary-soft); color:var(--du-primary)}
+  .ad-msg button{margin-top:8px}
+  #app{display:none}
+  #app.on{display:block}
+  /* Tombol hapus akun: tidak boleh terlihat seperti tombol biasa, tetapi juga
+     tidak boleh berteriak. Ia baru berwarna bahaya saat disentuh. */
+  .du-btn--bahaya{background:transparent; color:var(--du-text-3); border-color:transparent}
+  .du-btn--bahaya:hover{background:var(--du-danger-soft); border-color:var(--du-danger-soft); color:var(--du-danger)}
+  .ad-prod{display:flex; gap:6px; flex-wrap:wrap}
+  .ad-cek{display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600}
+</style>
+</head>
+<body style="margin:0">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="du-logo-grad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#6AA8FF"/></linearGradient></defs>
+  <symbol id="du-logo" viewBox="0 0 100 100">
+    <path style="fill:var(--du-logo-ink,#1A1F36)" d="M24 12H54c22 0 38 17 38 38S76 88 54 88H44V72h10c12 0 21-10 21-22S66 28 54 28H40z"/>
+    <rect x="44" y="38" width="12" height="50" style="fill:var(--du-logo-ink,#1A1F36)"/>
+    <path style="fill:var(--du-logo-ink,#1A1F36)" d="M56 41l12 9-12 9z"/>
+    <path fill="url(#du-logo-grad)" d="M22 88 44 66v22z"/>
+    <rect x="6" y="34" width="12" height="12" rx="2.5" fill="#2F6BFF"/>
+    <rect x="21" y="47" width="14" height="14" rx="2.5" fill="#4D8BFF"/>
+    <rect x="9" y="64" width="10" height="10" rx="2.5" fill="#2F6BFF"/>
+  </symbol>
+</svg>
+
+<div class="du-root">
+
+  <!-- Gerbang masuk -->
+  <div class="ad-gate" id="gate">
+    <div class="ad-gate__box">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:800;font-size:16px;letter-spacing:-.02em">
+        <svg width="28" height="28" aria-hidden="true"><use href="#du-logo"/></svg>
+        <span>Akses DigiUse</span>
+      </div>
+      <div class="du-card">
+        <p class="du-eyebrow">Halaman pemilik</p>
+        <h1 class="du-h2" style="margin:6px 0 14px">Masuk</h1>
+        <div class="ad-msg" id="gateMsg"></div>
+        <form id="formMasuk">
+          <div class="du-field">
+            <label class="du-label" for="gEmail">Email</label>
+            <input class="du-input" id="gEmail" type="email" autocomplete="username" required>
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="gSandi">Kata sandi</label>
+            <input class="du-input" id="gSandi" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="du-btn du-btn--block" type="submit" id="btnMasuk">Masuk</button>
+        </form>
+        <p class="du-hint" style="margin-top:12px">
+          Halaman ini hanya untuk akun yang terdaftar sebagai admin platform.
+          Hak admin diberikan lewat SQL di Supabase, bukan dari halaman web.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Isi halaman -->
+  <div id="app">
+    <div class="du-main">
+      <div class="du-content">
+
+        <div class="du-header">
+          <div>
+            <p class="du-date" id="akunSaya"></p>
+            <h1 class="du-title">Siapa punya apa</h1>
+          </div>
+          <div class="du-header__actions">
+            <button class="du-btn du-btn--ghost du-btn--sm" id="akMuat">Muat ulang</button>
+            <button class="du-btn du-btn--ghost du-btn--sm" id="btnKeluar">Keluar</button>
+          </div>
+        </div>
+
+        <!-- Memberi akses -->
+        <div class="du-card" style="margin-bottom:14px">
+          <h2 class="du-h2" style="margin-bottom:12px">Buka akses pembeli</h2>
+          <div class="ad-msg" id="akMsg"></div>
+          <div class="du-field">
+            <label class="du-label" for="akEmail">Email pembeli</label>
+            <input class="du-input" id="akEmail" type="email" placeholder="nama@contoh.com">
+            <span class="du-hint">Harus email yang sama dengan yang ia pakai mendaftar di app.</span>
+          </div>
+          <div class="du-field">
+            <span class="du-label">Produk</span>
+            <div class="ad-prod" id="akProduk"></div>
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="akCatatan">Catatan <span class="du-faint">(opsional)</span></label>
+            <input class="du-input" id="akCatatan" placeholder="nomor pesanan, tanggal bayar">
+          </div>
+          <button class="du-btn" id="akBeri">Buka akses</button>
+        </div>
+
+        <!-- Antrean -->
+        <div class="du-section-head">
+          <h2 class="du-h2">Antrean email</h2>
+          <span class="du-faint du-small">terbuka sendiri saat orangnya mendaftar</span>
+        </div>
+        <div class="du-card du-card--flush" style="margin-bottom:18px">
+          <table class="du-table">
+            <thead><tr><th>Email</th><th>Produk</th><th>Sejak</th><th>Catatan</th><th></th></tr></thead>
+            <tbody id="tbAntre"></tbody>
+          </table>
+        </div>
+
+        <!-- Akun -->
+        <div class="du-section-head">
+          <h2 class="du-h2">Akun terdaftar</h2>
+          <span class="du-faint du-small" id="jmlAkun"></span>
+        </div>
+        <div class="du-card du-card--flush">
+          <table class="du-table">
+            <thead><tr id="thAkun"></tr></thead>
+            <tbody id="tbAkun"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="du-toast"><span></span></div>
+</div>
+
+<script src="/du-config.js"></script>
+<script src="/du-auth.js"></script>
+<script>
+'use strict';
+var $ = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+var PRODUK = Object.keys(window.DU.PRODUK);
+var namaProduk = function (k) { return (window.DU.PRODUK[k] || {}).nama || k; };
+
+/* Satu kamus, satu penerjemah, dipasang di penangkap galat umum. indexOf dan
+   bukan sama-dengan: pesan PostgREST membungkus galat asli di dalam kalimat
+   yang lebih panjang. */
+var KAMUS_GALAT = {
+  'jangan-hapus-diri':  'Akun Anda sendiri tidak bisa dihapus dari sini.',
+  'akun-admin':         'Akun admin tidak bisa dihapus dari sini. Lepas dulu haknya di Supabase.',
+  'punya-jejak-riwayat':'Akun ini punya jejak yang tidak boleh ikut hilang. Hapus lewat dasbor Supabase kalau memang disengaja.',
+  'not-admin':          'Akun ini bukan admin platform.',
+  'email-kosong':       'Isi dulu emailnya.',
+  'email-tak-sah':      'Itu bukan alamat email.',
+  'produk-tak-dikenal': 'Produk itu tidak dikenal. Daftarnya ada di du-config.js.',
+  'belum-dikonfigurasi':'Halaman ini belum tersambung ke Supabase. Isi dulu /du-config.js.'
+};
+function pesanGalat(m) {
+  for (var k in KAMUS_GALAT) if (String(m).indexOf(k) >= 0) return KAMUS_GALAT[k];
+  return m;
+}
+function diam(p) {
+  return p.catch(function (e) {
+    if (e.message !== 'no-session') duToast(pesanGalat(e.message), true);
+  });
+}
+
+/* --- gerbang --- */
+function pesanGate(teks, jenis) {
+  var el = $('#gateMsg');
+  el.className = 'ad-msg is-' + (jenis || 'err');
+  el.innerHTML = teks;
+}
+function tampilGerbang(teks) {
+  $('#app').classList.remove('on');
+  $('#gate').style.display = 'grid';
+  if (teks) pesanGate(teks, 'err');
+}
+DUAuth.saatSesiHabis(tampilGerbang);
+
+$('#formMasuk').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var b = $('#btnMasuk');
+  b.disabled = true;
+  DUAuth.masuk($('#gEmail').value, $('#gSandi').value)
+    .then(function () { $('#gSandi').value = ''; return mulai(); })
+    .catch(function (err) { pesanGate(duEsc(pesanGalat(err.message)), 'err'); })
+    .then(function () { b.disabled = false; });
+});
+$('#btnKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+
+async function mulai() {
+  if (!window.DU.siap()) {
+    tampilGerbang('Halaman ini belum tersambung ke Supabase. Isi <b>/du-config.js</b> lebih dulu.');
+    return;
+  }
+  if (!DUAuth.AUTH || !(await DUAuth.token())) { tampilGerbang(); return; }
+
+  var admin = false;
+  try { admin = await DUAuth.rpc('du_is_admin'); } catch (e) {
+    if (e.message === 'no-session') return;
+    tampilGerbang(duEsc(pesanGalat(e.message))); return;
+  }
+  if (!admin) {
+    /* Gerbang terkunci harus punya jalan keluar, dan harus menyebut email yang
+       barusan dipakai: sebab tersering bukan "bukan admin" melainkan masuk
+       dengan akun yang berbeda. */
+    var email = (DUAuth.AUTH && DUAuth.AUTH.email) || '';
+    DUAuth.lupakanSesi();
+    tampilGerbang('Akun <b>' + duEsc(email) + '</b> bukan admin platform. '
+      + 'Masuk dengan akun admin, atau tambahkan hak admin untuk akun ini lewat SQL di Supabase.');
+    return;
+  }
+
+  $('#gate').style.display = 'none';
+  $('#app').classList.add('on');
+  $('#akunSaya').textContent = 'Masuk sebagai ' + (DUAuth.AUTH.email || '');
+  gambarPilihanProduk();
+  gambarKepala();
+  await muatAkses();
+}
+
+function gambarPilihanProduk() {
+  $('#akProduk').innerHTML = PRODUK.map(function (k) {
+    return '<label class="ad-cek"><input type="checkbox" value="' + duEsc(k) + '"'
+         + (PRODUK.length === 1 ? ' checked' : '') + '> ' + duEsc(namaProduk(k)) + '</label>';
+  }).join('');
+}
+function gambarKepala() {
+  $('#thAkun').innerHTML = '<th>Email</th>'
+    + PRODUK.map(function (k) { return '<th>' + duEsc(namaProduk(k)) + '</th>'; }).join('')
+    + '<th>Daftar</th><th>Terakhir masuk</th><th></th>';
+}
+
+/* --- memuat daftar --- */
+var DAFTAR = [];
+async function muatAkses() {
+  var a = await DUAuth.rpc('du_access_list', {});
+  var q = await DUAuth.rpc('du_pending_list', {});
+  DAFTAR = a || [];
+  gambarAkun(DAFTAR);
+  gambarAntre(q || []);
+}
+
+function gambarAkun(rows) {
+  $('#jmlAkun').textContent = rows.length + ' akun';
+  if (!rows.length) {
+    $('#tbAkun').innerHTML = '<tr><td colspan="' + (PRODUK.length + 4) + '">'
+      + '<span class="du-muted">Belum ada akun terdaftar.</span></td></tr>';
+    return;
+  }
+  var saya = (DUAuth.AUTH && DUAuth.AUTH.email || '').toLowerCase();
+  $('#tbAkun').innerHTML = rows.map(function (r) {
+    var sel = PRODUK.map(function (k) {
+      var on = r.produk && r.produk[k];
+      return '<td data-label="' + duEsc(namaProduk(k)) + '">'
+        + '<button class="du-btn du-btn--sm ' + (on ? '' : 'du-btn--ghost') + '"'
+        + ' data-produk="' + duEsc(k) + '" data-email="' + duEsc(r.email) + '"'
+        + '>' + (on ? 'Aktif' : 'Kunci') + '</button></td>';
+    }).join('');
+    /* Tombol hapus tidak dirender untuk baris admin maupun baris akun yang
+       sedang masuk — meski servernya juga menolak keduanya. Dua lapis, karena
+       yang satu menjelaskan dan yang satu menjamin. */
+    var bolehHapus = !r.admin && String(r.email).toLowerCase() !== saya;
+    return '<tr>'
+      + '<td>' + duEsc(r.email)
+        + (r.admin ? ' <span class="du-badge du-badge--info">Admin</span>' : '')
+        + (r.toko ? ' <span class="du-chip">' + duAngka(r.toko) + ' toko</span>' : '')
+      + '</td>'
+      + sel
+      + '<td data-label="Daftar">' + duTanggal(r.daftar, { day: 'numeric', month: 'short', year: '2-digit' }) + '</td>'
+      + '<td data-label="Terakhir masuk">' + (r.masuk ? duTanggal(r.masuk, { day: 'numeric', month: 'short' }) : '<span class="du-faint">belum</span>') + '</td>'
+      + '<td>' + (bolehHapus
+          ? '<button class="du-btn du-btn--sm du-btn--bahaya" data-hapus="' + duEsc(r.email) + '">Hapus akun</button>'
+          : '') + '</td>'
+      + '</tr>';
+  }).join('');
+}
+
+function gambarAntre(rows) {
+  if (!rows.length) {
+    $('#tbAntre').innerHTML = '<tr><td colspan="5"><span class="du-muted">Antrean kosong.</span></td></tr>';
+    return;
+  }
+  $('#tbAntre').innerHTML = rows.map(function (r) {
+    return '<tr>'
+      + '<td>' + duEsc(r.email) + '</td>'
+      + '<td data-label="Produk">' + (r.produk || []).map(function (k) {
+          return '<span class="du-chip">' + duEsc(namaProduk(k)) + '</span>'; }).join(' ') + '</td>'
+      + '<td data-label="Sejak">' + duTanggal(r.sejak, { day: 'numeric', month: 'short' }) + '</td>'
+      + '<td data-label="Catatan">' + (r.catatan ? duEsc(r.catatan) : '<span class="du-faint">&ndash;</span>') + '</td>'
+      + '<td><button class="du-btn du-btn--sm du-btn--ghost" data-buang="' + duEsc(r.email) + '">Buang</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+/* --- memberi akses --- */
+var TERAKHIR = null;
+function pesanAkses(teks, jenis) {
+  var el = $('#akMsg');
+  el.className = 'ad-msg is-' + (jenis || 'info');
+  el.innerHTML = teks;
+}
+
+async function beriAkses(email, produk, catatan, antre) {
+  if (!produk.length) { pesanAkses('Pilih dulu produknya.', 'err'); return; }
+  var hasil = [];
+  for (var i = 0; i < produk.length; i++) {
+    var r = await DUAuth.rpc('du_grant_access', {
+      p_email: email, p_product: produk[i],
+      p_note: (catatan || '').trim() || null, p_antre: !!antre
+    });
+    if (!r.ok) {
+      /* Berhenti di kegagalan pertama: kalau emailnya belum terdaftar, pesannya
+         akan sama untuk produk berikutnya dan tidak menambah apa pun. */
+      TERAKHIR = { email: String(email).trim(), produk: produk, catatan: catatan };
+      pesanAkses('Email <b>' + duEsc(r.email) + '</b> belum punya akun.'
+        + '<br><br><button class="du-btn du-btn--sm" data-antre="1">Antrekan email ini</button>'
+        + ' <span class="du-muted">&mdash; aksesnya terbuka sendiri begitu ia mendaftar dengan email itu.</span>'
+        + (r.mirip ? '<br><br>Tapi periksa dulu: yang <b>sudah</b> terdaftar adalah '
+            + '<b>' + duEsc(r.mirip) + '</b>. Gmail menganggap keduanya satu kotak surat, '
+            + 'tetapi akunnya tetap dua yang berbeda. '
+            + '<button class="du-btn du-btn--sm du-btn--ghost" data-pakai="' + duEsc(r.mirip) + '">Pakai alamat ini</button>'
+          : ''), 'err');
+      return;
+    }
+    hasil.push(namaProduk(produk[i]) + ' ' + r.status);
+  }
+  TERAKHIR = null;
+  pesanAkses(duEsc(hasil.join(', ')), 'ok');
+  $('#akEmail').value = ''; $('#akCatatan').value = '';
+  await muatAkses();
+}
+
+/* Membuka akses tidak perlu konfirmasi; mencabut perlu. Membuka bisa dibatalkan
+   dengan satu klik; mencabut membuat orang kehilangan akses mendadak. */
+async function saklar(b) {
+  var email = b.dataset.email, produk = b.dataset.produk;
+  var nyala = b.textContent.trim() === 'Aktif';
+  if (nyala && !confirm('Cabut akses ' + namaProduk(produk) + ' untuk ' + email + '?\n\n'
+      + 'Datanya TIDAK dihapus — produk, stok, dan transaksi tokonya tetap utuh. '
+      + 'Akunnya hanya terkunci lagi, dan bisa dibuka kembali kapan saja.')) return;
+  /* disabled di try/finally, bukan setelah await: tanpa itu, klik dua kali cepat
+     mengirim dua permintaan, dan tombolnya tetap mati kalau permintaannya gagal. */
+  b.disabled = true;
+  try {
+    if (nyala) await DUAuth.rpc('du_revoke_access', { p_email: email, p_product: produk });
+    else       await DUAuth.rpc('du_grant_access',  { p_email: email, p_product: produk, p_note: null });
+    duToast(namaProduk(produk) + (nyala ? ' dikunci untuk ' : ' dibuka untuk ') + email);
+    await muatAkses();
+  } finally { b.disabled = false; }
+}
+
+async function buangAntre(email) {
+  if (!confirm('Buang seluruh antrean untuk ' + email + '?')) return;
+  await DUAuth.rpc('du_pending_remove', { p_email: email, p_product: null });
+  duToast('Antrean dibuang');
+  await muatAkses();
+}
+
+async function hapusAkun(email) {
+  var a = DAFTAR.filter(function (r) {
+    return String(r.email).toLowerCase() === String(email).toLowerCase(); })[0] || {};
+  var isi = [];
+  if (a.toko) isi.push(duAngka(a.toko) + ' toko yang ia miliki');
+  if (a.trx)  isi.push(duAngka(a.trx) + ' transaksi yang ia catat');
+  if (a.produk && Object.keys(a.produk).length) isi.push('pembelian appnya');
+
+  var rincian = 'Hapus akun ' + email + '?\n\n'
+    + (isi.length ? 'Ikut hilang: ' + isi.join(', ') + '.\n' : 'Akun ini belum punya data apa pun.\n')
+    + (a.toko ? '\nPERHATIAN: tokonya TIDAK terhapus, tetapi jadi tanpa pemilik dan '
+              + 'hanya bisa diurus dari dasbor Supabase. Transaksi lamanya tetap utuh '
+              + 'tanpa nama kasir.\n' : '')
+    + '\nTidak bisa dibatalkan.';
+
+  /* Akun yang sudah terpakai menuntut emailnya DIKETIK ULANG, bukan sekadar OK. */
+  if (a.toko || a.trx) {
+    var ketik = prompt(rincian + '\n\nKetik emailnya untuk memastikan:');
+    if (ketik === null) return;
+    if (ketik.trim().toLowerCase() !== String(email).toLowerCase()) {
+      duToast('Email tidak cocok. Tidak ada yang dihapus.', true); return;
+    }
+  } else if (!confirm(rincian)) return;
+
+  var r = await DUAuth.rpc('du_delete_user', { p_email: email });
+  duToast(r.ok ? 'Akun ' + email + ' dihapus' : 'Akun tidak ditemukan', !r.ok);
+  await muatAkses();
+}
+
+/* Satu penangan klik di induknya, bukan onclick di tiap tombol: barisnya
+   digambar ulang setiap kali daftarnya dimuat, jadi pendengar per tombol akan
+   menumpuk. */
+$('#app').addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'akBeri') return diam(beriAkses(
+      $('#akEmail').value,
+      $$('#akProduk input:checked').map(function (c) { return c.value; }),
+      $('#akCatatan').value));
+  if (b.id === 'akMuat') return diam(muatAkses());
+  if (b.dataset.antre && TERAKHIR)
+    return diam(beriAkses(TERAKHIR.email, TERAKHIR.produk, TERAKHIR.catatan, true));
+  if (b.dataset.buang)  return diam(buangAntre(b.dataset.buang));
+  if (b.dataset.hapus)  return diam(hapusAkun(b.dataset.hapus));
+  if (b.dataset.produk) return diam(saklar(b));
+  if (b.dataset.pakai)  { $('#akEmail').value = b.dataset.pakai; $('#akEmail').focus(); }
+});
+
+diam(mulai());
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin
+Allow: /
+
+# /admin bukan rahasia dan tidak boleh dianggap begitu: pintunya adalah Supabase
+# Auth + tabel du_admins dengan RLS, bukan ketidaktahuan mesin pencari. Baris di
+# atas hanya mencegah halaman itu muncul di hasil pencarian.

@@ -1,0 +1,16 @@
+{
+  // Worker DigiUse — situs statis + rute server kecil.
+  // Nama HARUS sama dengan Worker yang sudah ada di akun Cloudflare
+  // (digiuse-apps, dibuat 30 Nov 2026), supaya deploy menimpa Worker itu
+  // dan bukan membuat yang baru sementara domain tetap menunjuk yang lama.
+  "name": "digiuse-apps",
+  "compatibility_date": "2026-11-30",
+  "main": "src/index.js",
+  "assets": {
+    "directory": "./public/",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

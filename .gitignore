@@ -1,0 +1,10 @@
+# Repo ini HANYA berisi berkas yang disajikan Cloudflare.
+# Jangan pernah menaruh kunci, catatan, atau berkas kerja di sini.
+# Berkas rahasia sementara selalu dinamai sesuatu.local.txt supaya pola di bawah
+# menangkapnya tanpa perlu diingat.
+*.local.txt
+*.local.*
+.env
+.env.*
+.DS_Store
+Thumbs.db
