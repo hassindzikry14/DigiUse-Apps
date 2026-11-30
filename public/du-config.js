@@ -9,11 +9,12 @@
    service_role dan sb_secret.
    ===================================================================== */
 window.DU = {
-  /* DIISI setelah project Supabase "DigiUse Apps" dibuat. Selama masih berisi
-     tanda kurung sudut, halaman akan menolak menghubungi server dan memberi
-     pesan yang jelas alih-alih gagal diam-diam. */
-  SB:  '<https://xxxx.supabase.co>',
-  SBK: '<sb_publishable_...>',
+  /* Project "DigiUse Apps", region Singapore (ap-southeast-1), dibuat
+     30 November 2026. Selama nilainya masih diapit tanda kurung sudut, halaman
+     menolak menghubungi server dan memberi pesan yang jelas alih-alih gagal
+     diam-diam — itulah gunanya DU.siap() di bawah. */
+  SB:  'https://jwfawqobehgukdxvxmqf.supabase.co',
+  SBK: 'sb_publishable_R_swUuc8gZERn7q5IwL_YQ_oL8nNOml',
 
   BRAND: 'DigiUse',
   /* Daftar produk brand ini. Harus sama dengan CHECK constraint
