@@ -52,6 +52,26 @@
 .ck-total{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding-top:10px; border-top:1px solid var(--du-border); margin-top:4px}
 .ck-baris{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:13px; padding:3px 0}
 
+/* Tombol aksi halaman ("Produk baru", "Pelanggan baru") berbagi satu baris
+   dengan judul dan tombol ikon di ponsel, jadi paddingnya dirapatkan di sana.
+   Dirapatkan, BUKAN disembunyikan: di bawah 640px tidak ada menu samping, jadi
+   header adalah satu-satunya tempat tombol itu bisa berada. */
+@container du (max-width:639px){
+  #hdAksi{padding-left:12px; padding-right:12px; font-size:13px; white-space:nowrap}
+  .du-header{gap:8px}
+  .du-header > div:first-child{min-width:0}
+  .du-header .du-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+  /* Di bawah 640px, design system mengubah tabel menjadi kartu bertumpuk dan
+     memberi setiap sel text-align:right supaya nilainya berhadapan dengan
+     labelnya. Kolom pertama tidak punya label, jadi aturan itu membuat
+     teksnya rata kanan begitu ia cukup panjang untuk membungkus — nama produk
+     satu baris terlihat benar, pesan "belum ada ..." dua baris terlihat
+     seperti salah tata letak. Dikembalikan ke rata kiri di sini saja, bukan
+     di digiuse-ui.css yang disalin apa adanya dari design system. */
+  .du-table td:first-child{text-align:left}
+}
+
 /* Foto produk. Ukurannya dipatok supaya katalog tidak melompat-lompat saat
    gambar datang satu per satu — tata letak yang bergeser di tengah antrean
    membuat kasir menekan produk yang salah. */
@@ -228,7 +248,7 @@
             <div class="du-header__actions">
               <button class="du-iconbtn" id="btnImpor" aria-label="Impor produk dari CSV" title="Impor dari CSV" style="display:none"><i data-lucide="file-up" class="du-icon"></i></button>
               <button class="du-iconbtn" id="btnTokoLain" aria-label="Ganti toko" title="Ganti toko"><i data-lucide="store" class="du-icon"></i></button>
-              <button class="du-btn du-hide-phone" id="hdAksi" style="display:none"></button>
+              <button class="du-btn" id="hdAksi" style="display:none"></button>
             </div>
           </div>
 
@@ -544,7 +564,6 @@
       <button class="du-tab" data-ke="transaksi" aria-label="Transaksi"><i data-lucide="receipt-text" class="du-icon"></i></button>
       <button class="du-tab" id="tabLain" aria-label="Lainnya"><i data-lucide="ellipsis" class="du-icon"></i></button>
     </nav>
-    <button class="du-fab" id="fab" aria-label="Transaksi baru"><i data-lucide="plus" class="du-icon"></i></button>
   </div>
 
   <!-- ============ LEMBAR ============ -->
@@ -837,17 +856,18 @@ function ke(v) {
   $$('.du-tab').forEach(function (b) { b.classList.toggle('is-active', b.dataset.ke === v); });
   $('#hdJudul').textContent = JUDUL[v] || v;
   $('#hdSub').textContent = TOKO ? TOKO.nama : '';
+  /* Tombol aksi halaman ada di header dan terlihat di SEMUA lebar. Sebelumnya
+     ia berkelas du-hide-phone, yang menyembunyikannya di bawah 640px — persis
+     satu-satunya lebar tempat tidak ada menu samping. Akibatnya di ponsel tidak
+     ada jalan sama sekali untuk menambah produk atau pelanggan. */
   var aksi = $('#hdAksi');
   aksi.style.display = 'none';
   $('#btnImpor').style.display = 'none';
-  $('#fab').style.display = '';
   if (v === 'produk' && bolehKelola()) {
     aksi.style.display = ''; aksi.textContent = 'Produk baru'; aksi.dataset.aksi = 'produk-baru';
     $('#btnImpor').style.display = '';
   } else if (v === 'pelanggan' && bolehKelola()) {
     aksi.style.display = ''; aksi.textContent = 'Pelanggan baru'; aksi.dataset.aksi = 'pelanggan-baru';
-  } else if (v === 'kasir') {
-    $('#fab').style.display = 'none';
   }
   var muat = {
     beranda: muatBeranda, kasir: gambarKasir, produk: gambarProduk,
@@ -876,8 +896,6 @@ $('#tabLain').addEventListener('click', function () {
       }).join('')
     + '</div>');
 });
-
-$('#fab').addEventListener('click', function () { ke('kasir'); });
 
 $('#btnTokoLain').addEventListener('click', function () {
   bukaSheet('Pilih toko', '<div class="du-list">' + TOKOS.map(function (t) {
