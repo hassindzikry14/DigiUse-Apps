@@ -26,6 +26,16 @@
 .ck-view{display:none}
 .ck-view.on{display:block}
 
+/* Baris daftar yang bisa diklik adalah <button>, jadi isinya memakai <span> —
+   <p> di dalam <button> bukan HTML yang sah. Tapi <span> tetap kotak inline,
+   dan white-space/overflow/text-overflow milik .du-row__title TIDAK berlaku
+   pada kotak inline. Akibatnya nama toko atau pelanggan yang panjang tidak
+   terpotong: ia melebar melewati lencana "Aktif" di kanannya dan menabraknya,
+   paling terlihat di ponsel karena di sanalah barisnya paling sempit.
+   Diperbaiki di sini, bukan di digiuse-ui.css, karena berkas itu salinan apa
+   adanya dari design system. Aturan yang sama ada di app KasBuku. */
+span.du-row__title{display:block}
+
 /* Katalog kasir */
 .ck-katalog{display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr))}
 @container du (min-width:640px){ .ck-katalog{grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px} }
