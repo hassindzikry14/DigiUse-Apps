@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CuanBuku</title>
+<meta name="description" content="Pembukuan sederhana untuk usaha kecil: catat uang masuk dan keluar, pantau piutang dan utang, baca laba-rugi.">
+<meta name="theme-color" content="#113A28">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="/digiuse-ui.css">
+<style>
+/* =====================================================================
+   PALET CuanBuku — hijau tua.
+   Design system DigiUse melarang menimpa token per app, dan larangan itu
+   benar: variasi warna per app membuat merek berhenti terasa satu keluarga.
+   App ini mengecualikannya atas permintaan pemilik produk, dan caranya
+   dipilih supaya semurah mungkin: yang ditimpa HANYA skala warna brand
+   (--du-blue-*, --du-navy-*, gradien, cincin fokus). Seluruh komponen du-
+   mengambil warnanya dari skala itu lewat --du-primary dan --du-ink, jadi
+   tidak ada satu pun aturan komponen yang perlu disalin ulang ke sini —
+   dan digiuse-ui.css tetap apa adanya, sama untuk semua halaman.
+
+   Nama tokennya tetap "blue" walau nilainya hijau, dengan sengaja: nama itu
+   dipakai di seluruh digiuse-ui.css, dan mengganti namanya di sini berarti
+   menyalin setengah design system ke dalam app.
+   ===================================================================== */
+:root{
+  --du-blue-50:#ECF6F0; --du-blue-100:#D6EADF; --du-blue-200:#AFD6C0;
+  --du-blue-400:#3FA873; --du-blue-500:#10834E; --du-blue-600:#0C6B3F; --du-blue-700:#095232;
+  --du-navy-900:#0A2318; --du-navy-800:#113A28; --du-navy-700:#1D5139; --du-navy-600:#2B674B;
+  --du-grad:linear-gradient(135deg,#10834E 0%,#46B97C 100%);
+  --du-text:#0E2119;
+  --du-focus:0 0 0 3px rgba(16,131,78,.30);
+  --du-c1:#10834E;
+  --du-logo-ink:#113A28;
+}
+[data-theme="dark"]{
+  --du-primary:#3FB27A; --du-primary-hover:#5FC895; --du-primary-soft:rgba(63,178,122,.16);
+  --du-text:#EEF5F1; --du-on-ink:#0A2318;
+}
+[data-theme="dark"] .du-card--brand{background:#13402C; border-color:#1E5C40}
+[data-theme="dark"] .du-btn--soft:hover{background:rgba(63,178,122,.26)}
+[data-theme="dark"] .du-toast{color:#0A2318}
+
+/* =====================================================================
+   Gaya khusus CuanBuku. Prefix cb- supaya tidak pernah bertabrakan dengan
+   komponen du-, dan semuanya dibangun dari token DigiUse.
+   ===================================================================== */
+.cb-gate{position:absolute; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:var(--du-bg); overflow-y:auto}
+.cb-gate__box{width:min(400px,100%)}
+.cb-msg{display:none; padding:10px 12px; border-radius:var(--du-r-sm); font-size:12.5px; font-weight:600; margin-bottom:12px; line-height:1.45}
+.cb-msg.is-err{display:block; background:var(--du-danger-soft); color:var(--du-danger)}
+.cb-msg.is-ok{display:block; background:var(--du-success-soft); color:var(--du-success)}
+.cb-msg.is-info{display:block; background:var(--du-primary-soft); color:var(--du-primary)}
+#app{display:none; height:100%}
+#app.on{display:block}
+.cb-view{display:none}
+.cb-view.on{display:block}
+
+/* Logo DigiUse tidak muncul di dalam app — DigiUse merek induknya, bukan nama
+   app ini (lihat README, bagian "Logo dan nama di dalam app"). Tanpa logo, blok
+   brand di sidebar tidak punya apa pun untuk digambar pada rail 72px, karena di
+   lebar itu design system memang menyembunyikan teksnya dan hanya menyisakan
+   ikon. Jadi bloknya ikut disembunyikan sampai sidebar cukup lebar untuk memuat
+   namanya, dan menunya naik ke atas alih-alih menyisakan lubang kosong. */
+.du-side__brand{display:none}
+@container du (min-width:1024px){ .du-side__brand{display:flex} }
+
+/* Tombol aksi halaman berbagi satu baris dengan judul di ponsel, jadi
+   paddingnya dirapatkan di sana. Dirapatkan, BUKAN disembunyikan: di bawah
+   640px tidak ada menu samping, jadi header adalah satu-satunya tempat tombol
+   itu bisa berada. */
+@container du (max-width:639px){
+  #hdAksi{padding-left:12px; padding-right:12px; font-size:13px; white-space:nowrap}
+  .du-header{gap:8px}
+  .du-header > div:first-child{min-width:0}
+  .du-header .du-title{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  /* Di bawah 640px design system mengubah tabel menjadi kartu bertumpuk dan
+     memberi setiap sel text-align:right supaya nilainya berhadapan dengan
+     labelnya. Kolom pertama tidak punya label, jadi aturan itu membuat teksnya
+     rata kanan begitu ia cukup panjang untuk membungkus. Dikembalikan ke rata
+     kiri di sini saja, bukan di digiuse-ui.css yang disalin apa adanya dari
+     design system. */
+  .du-table td:first-child{text-align:left}
+}
+
+/* Tiga metric tile tetap sebaris di semua ukuran (aturan design system), jadi
+   di ponsel satu tile hanya selebar ~95px. "Rp 1.300.000" tidak muat, dan kalau
+   dibiarkan ia membungkus di tengah angka. Jadi "Rp" dipisah sebagai unit dan
+   ditumpuk di atas angkanya; angkanya sendiri tidak pernah dipotong. */
+@container du (max-width:460px){
+  .du-metric__value{flex-direction:column; align-items:flex-start; gap:0}
+  .du-metric .du-num-md{white-space:nowrap}
+}
+
+/* Angka uang: selalu tabular supaya kolom nominal berbaris rapi, dan tanda
+   plus/minus yang membawa warnanya sendiri. Warna TIDAK pernah menjadi
+   satu-satunya penanda arah uang — tandanya ikut tertulis, karena 1 dari 12
+   lelaki tidak bisa membedakan merah dari hijau. */
+.cb-nom{font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap}
+.cb-nom--in{color:var(--du-success)}
+.cb-nom--out{color:var(--du-danger)}
+.cb-nom--netral{color:var(--du-text-2)}
+
+.cb-rowbtn{border:0; background:none; width:100%; font-family:inherit; cursor:pointer; text-align:left; color:inherit; padding:0}
+.cb-rowbtn:hover{background:var(--du-surface-2)}
+
+/* Baris laporan: label kiri, nominal kanan, pemisah untuk baris jumlah. */
+.cb-lr{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 0; font-size:13.5px}
+.cb-lr + .cb-lr{border-top:1px solid var(--du-border)}
+.cb-lr--jumlah{font-weight:800; border-top:1.5px solid var(--du-border-strong) !important; margin-top:2px}
+.cb-lr--sisip{padding-left:12px; color:var(--du-text-2)}
+
+.cb-bars{display:flex; align-items:flex-end; gap:3px; height:90px; margin-top:12px}
+.cb-bars > div{flex:1; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; height:100%; min-width:0}
+.cb-bars i{display:block; width:100%; border-radius:3px 3px 0 0}
+.cb-bars i.cb-b-in{background:var(--du-success)}
+.cb-bars i.cb-b-out{background:var(--du-danger); border-radius:0 0 3px 3px}
+.cb-legend{display:flex; gap:12px; margin-top:10px; font-size:11.5px; color:var(--du-text-2)}
+.cb-legend b{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px}
+
+.cb-pil{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; margin-bottom:12px}
+.cb-pil::-webkit-scrollbar{display:none}
+
+.cb-lampiran{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+.cb-lampiran a{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--du-border);
+  border-radius:var(--du-r-xs); font-size:12px; font-weight:600; text-decoration:none; color:var(--du-text); background:var(--du-surface-2)}
+
+/* Saat mencetak, hanya area cetak yang tampil. Tanpa aturan ini, yang keluar
+   dari printer adalah seluruh app beserta navigasinya. "Cetak" inilah ekspor
+   PDF-nya: setiap peramban modern bisa mencetak ke PDF, dan itu menghemat satu
+   pustaka 300 KB yang harus diunduh setiap pembukaan app. */
+@media print{
+  body > *:not(#cetakArea){display:none !important}
+  #cetakArea{display:block !important; position:static !important; padding:0}
+  .cb-cetak{font-family:var(--du-font); color:#000; font-size:11.5px}
+  .cb-cetak h1{font-size:17px; margin:0 0 2px}
+  .cb-cetak h2{font-size:13px; margin:16px 0 6px; border-bottom:1px solid #999; padding-bottom:3px}
+  .cb-cetak table{width:100%; border-collapse:collapse; font-size:11px}
+  .cb-cetak td,.cb-cetak th{padding:3px 0; text-align:left; border-bottom:1px solid #ddd}
+  .cb-cetak .num{text-align:right; font-variant-numeric:tabular-nums}
+}
+#cetakArea{display:none}
+</style>
+</head>
+<body style="margin:0">
+
+<div class="du-root">
+
+  <!-- ============ GERBANG MASUK / DAFTAR ============ -->
+  <div class="cb-gate" id="gate">
+    <div class="cb-gate__box">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;font-weight:800;font-size:17px;letter-spacing:-.025em">
+        <span>CuanBuku</span>
+      </div>
+      <div class="du-card">
+        <div class="du-seg du-seg--block" style="margin-bottom:14px">
+          <button id="tabMasuk" class="is-active">Masuk</button>
+          <button id="tabDaftar">Daftar</button>
+        </div>
+        <div class="cb-msg" id="gateMsg"></div>
+        <form id="formGate">
+          <div class="du-field">
+            <label class="du-label" for="gEmail">Email</label>
+            <input class="du-input" id="gEmail" type="email" autocomplete="username" required>
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="gSandi">Kata sandi</label>
+            <input class="du-input" id="gSandi" type="password" autocomplete="current-password" required minlength="6">
+            <span class="du-hint" id="gHint">Minimal 6 karakter.</span>
+          </div>
+          <button class="du-btn du-btn--block" type="submit" id="btnGate">Masuk</button>
+        </form>
+        <button class="du-link" id="btnLupa" style="margin-top:12px">Lupa kata sandi?</button>
+      </div>
+      <p class="du-hint" style="text-align:center;margin-top:14px">
+        Sudah membeli tapi belum bisa masuk? Pakai email yang sama dengan saat membeli.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============ LAYAR TERKUNCI (belum berhak) ============ -->
+  <div class="cb-gate" id="lock" style="display:none">
+    <div class="cb-gate__box">
+      <div class="du-card">
+        <div class="du-empty__art" style="margin-bottom:12px"><i data-lucide="lock" class="du-icon"></i></div>
+        <h1 class="du-h2" style="margin:0 0 8px">Akses belum aktif</h1>
+        <p class="du-muted du-small" style="margin:0 0 4px">Akun yang sedang dipakai:</p>
+        <p style="font-weight:700;margin:0 0 14px" id="lockEmail"></p>
+        <div class="cb-msg" id="lockMsg"></div>
+        <p class="du-muted du-small" style="margin:0 0 16px">
+          Kalau Anda sudah membeli, kemungkinan besar Anda masuk dengan email yang
+          berbeda dari yang dipakai saat membeli. Hubungi admin dan sebutkan email
+          di atas, atau masuk dengan akun yang lain.
+        </p>
+        <button class="du-btn du-btn--block" id="lockPeriksa">Periksa lagi</button>
+        <button class="du-btn du-btn--ghost du-btn--block" id="lockKeluar" style="margin-top:8px">Masuk dengan akun lain</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ONBOARDING: BUAT USAHA ============ -->
+  <div class="cb-gate" id="onboard" style="display:none">
+    <div class="cb-gate__box">
+      <div class="du-card">
+        <p class="du-eyebrow">Langkah terakhir</p>
+        <h1 class="du-h2" style="margin:6px 0 4px">Buat usaha Anda</h1>
+        <p class="du-muted du-small" style="margin:0 0 16px">
+          Semua akun kas, transaksi, piutang, dan utang akan tersimpan di bawah usaha ini.
+        </p>
+        <div class="cb-msg" id="obMsg"></div>
+        <form id="formUsaha">
+          <div class="du-field">
+            <label class="du-label" for="obNama">Nama usaha</label>
+            <input class="du-input" id="obNama" required maxlength="120" placeholder="Warung Bu Reni">
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="obJenis">Jenis usaha</label>
+            <select class="du-input" id="obJenis">
+              <option value="warung">Warung / toko</option>
+              <option value="umkm" selected>UMKM / dagang</option>
+              <option value="jasa">Jasa</option>
+              <option value="koperasi">Koperasi</option>
+              <option value="lain">Lainnya</option>
+            </select>
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="obTelepon">Telepon <span class="du-faint">(opsional)</span></label>
+            <input class="du-input" id="obTelepon" inputmode="tel">
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="obAlamat">Alamat <span class="du-faint">(opsional)</span></label>
+            <input class="du-input" id="obAlamat" maxlength="200">
+          </div>
+          <button class="du-btn du-btn--block" type="submit" id="btnBuatUsaha">Buat usaha</button>
+        </form>
+        <button class="du-link" id="obKeluar" style="margin-top:12px">Keluar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app">
+    <div class="du-shell">
+
+      <aside class="du-side">
+        <div class="du-side__brand"><span>CuanBuku</span></div>
+        <p class="du-side__label">Menu</p>
+        <button class="du-nav-item is-active" data-ke="beranda" aria-label="Beranda"><i data-lucide="house" class="du-icon"></i><span>Beranda</span></button>
+        <button class="du-nav-item" data-ke="transaksi" aria-label="Transaksi"><i data-lucide="arrow-left-right" class="du-icon"></i><span>Transaksi</span></button>
+        <button class="du-nav-item" data-ke="piutang" aria-label="Piutang"><i data-lucide="hand-coins" class="du-icon"></i><span>Piutang</span></button>
+        <button class="du-nav-item" data-ke="utang" aria-label="Utang"><i data-lucide="receipt-text" class="du-icon"></i><span>Utang</span></button>
+        <button class="du-nav-item" data-ke="kontak" aria-label="Kontak"><i data-lucide="users" class="du-icon"></i><span>Kontak</span></button>
+        <button class="du-nav-item" data-ke="akun" aria-label="Akun kas"><i data-lucide="wallet" class="du-icon"></i><span>Akun &amp; kategori</span></button>
+        <button class="du-nav-item" data-ke="laporan" aria-label="Laporan"><i data-lucide="chart-column" class="du-icon"></i><span>Laporan</span></button>
+        <div class="du-side__foot">
+          <button class="du-nav-item" data-ke="pengaturan" aria-label="Pengaturan"><i data-lucide="settings" class="du-icon"></i><span>Pengaturan</span></button>
+        </div>
+      </aside>
+
+      <main class="du-main">
+        <div class="du-content">
+
+          <div class="du-header">
+            <div>
+              <p class="du-date" id="hdSub"></p>
+              <h1 class="du-title" id="hdJudul">Beranda</h1>
+            </div>
+            <div class="du-header__actions">
+              <button class="du-iconbtn" id="btnPeriode" aria-label="Ganti periode" title="Ganti periode"><i data-lucide="calendar-range" class="du-icon"></i></button>
+              <button class="du-iconbtn" id="btnUsahaLain" aria-label="Ganti usaha" title="Ganti usaha" style="display:none"><i data-lucide="building-2" class="du-icon"></i></button>
+              <button class="du-btn" id="hdAksi" style="display:none"></button>
+            </div>
+          </div>
+
+          <!-- ---------- BERANDA ---------- -->
+          <section class="cb-view on" id="v-beranda">
+            <div class="du-cols">
+              <div class="du-stack">
+
+                <div class="du-card du-hero">
+                  <div>
+                    <p class="du-eyebrow">Saldo kas &amp; rekening</p>
+                    <div style="margin-top:10px"><span class="du-num" id="dbSaldo">0</span></div>
+                    <p class="du-hero__sub" id="dbSaldoSub">Belum ada akun kas</p>
+                  </div>
+                  <div class="du-ring" style="--du-ring-color:var(--du-c1)" id="dbRing" data-ring="0">
+                    <svg viewBox="0 0 100 100"><circle class="du-ring__track" cx="50" cy="50" r="42"/><circle class="du-ring__fill" cx="50" cy="50" r="42"/></svg>
+                    <div class="du-ring__label"><b id="dbRingTeks">–</b><span>Terpakai</span></div>
+                  </div>
+                </div>
+
+                <div class="du-stats">
+                  <div class="du-metric" style="--du-accent:var(--du-success)">
+                    <div class="du-metric__head"><i data-lucide="trending-up" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Masuk</p></div>
+                    <div class="du-metric__value"><span class="du-unit">Rp</span><span class="du-num-md" id="dbMasuk">0</span></div>
+                    <p class="du-metric__foot" id="dbMasukKet">periode ini</p>
+                  </div>
+                  <div class="du-metric" style="--du-accent:var(--du-danger)">
+                    <div class="du-metric__head"><i data-lucide="trending-down" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Keluar</p></div>
+                    <div class="du-metric__value"><span class="du-unit">Rp</span><span class="du-num-md" id="dbKeluar">0</span></div>
+                    <p class="du-metric__foot" id="dbKeluarKet">periode ini</p>
+                  </div>
+                  <div class="du-metric" style="--du-accent:var(--du-c1)">
+                    <div class="du-metric__head"><i data-lucide="scale" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Laba</p></div>
+                    <div class="du-metric__value"><span class="du-unit">Rp</span><span class="du-num-md" id="dbLaba">0</span></div>
+                    <p class="du-metric__foot">estimasi</p>
+                  </div>
+                </div>
+
+                <div class="du-section-head">
+                  <h2 class="du-h2">Transaksi terbaru</h2>
+                  <button class="du-link" data-ke="transaksi">Semua</button>
+                </div>
+                <div class="du-card du-card--flush"><div class="du-list" id="dbTerbaru"></div></div>
+              </div>
+
+              <div class="du-stack du-aside">
+                <div class="du-card du-card--brand">
+                  <p class="du-eyebrow">Belum lunas</p>
+                  <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px">
+                    <div>
+                      <div class="du-num-md" id="dbPiutang">0</div>
+                      <p class="du-small" style="margin:4px 0 0;opacity:.7">Piutang <span id="dbPiutangN"></span></p>
+                    </div>
+                    <div>
+                      <div class="du-num-md" id="dbUtang">0</div>
+                      <p class="du-small" style="margin:4px 0 0;opacity:.7">Utang <span id="dbUtangN"></span></p>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:6px;margin-top:14px">
+                    <button class="du-btn du-btn--sm du-btn--ghost" style="border-color:rgba(255,255,255,.35);color:#fff" data-ke="piutang">Piutang</button>
+                    <button class="du-btn du-btn--sm du-btn--ghost" style="border-color:rgba(255,255,255,.35);color:#fff" data-ke="utang">Utang</button>
+                  </div>
+                </div>
+
+                <div class="du-card">
+                  <div class="du-section-head" style="margin:0 0 4px">
+                    <h2 class="du-h3">Arus kas harian</h2>
+                  </div>
+                  <div class="cb-bars" id="dbBars"></div>
+                  <div class="cb-legend">
+                    <span><b style="background:var(--du-success)"></b>Masuk</span>
+                    <span><b style="background:var(--du-danger)"></b>Keluar</span>
+                  </div>
+                </div>
+
+                <div class="du-card">
+                  <div class="du-section-head" style="margin:0 0 8px">
+                    <h2 class="du-h3">Jatuh tempo terdekat</h2>
+                  </div>
+                  <div id="dbTempo"></div>
+                </div>
+
+                <div class="du-card du-card--flush">
+                  <div class="du-section-head" style="margin:10px 14px 6px">
+                    <h2 class="du-h3">Saldo per akun</h2>
+                    <button class="du-link" data-ke="akun">Kelola</button>
+                  </div>
+                  <table class="du-table"><tbody id="dbAkun"></tbody></table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- TRANSAKSI ---------- -->
+          <section class="cb-view" id="v-transaksi">
+            <div class="du-search" style="margin-bottom:10px">
+              <i data-lucide="search" class="du-icon"></i>
+              <input class="du-input" id="trCari" placeholder="Cari catatan, kontak, atau kategori">
+            </div>
+            <div class="cb-pil">
+              <div class="du-seg" id="trJenis">
+                <button class="is-active" data-jenis="">Semua</button>
+                <button data-jenis="income">Masuk</button>
+                <button data-jenis="expense">Keluar</button>
+                <button data-jenis="transfer">Transfer</button>
+              </div>
+              <select class="du-input" id="trAkun" style="width:auto;min-width:130px"></select>
+              <button class="du-btn du-btn--ghost" id="trEkspor"><i data-lucide="download" class="du-icon"></i>CSV</button>
+            </div>
+            <p class="du-small du-faint" id="trKet" style="margin:0 0 10px"></p>
+            <div class="du-card du-card--flush">
+              <table class="du-table">
+                <thead><tr><th>Catatan</th><th>Akun</th><th>Kategori</th><th>Tanggal</th><th class="is-num">Nominal</th></tr></thead>
+                <tbody id="trBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- ---------- PIUTANG ---------- -->
+          <section class="cb-view" id="v-piutang">
+            <div class="cb-pil">
+              <div class="du-seg" id="piFilter">
+                <button class="is-active" data-st="buka">Belum lunas</button>
+                <button data-st="paid">Lunas</button>
+                <button data-st="">Semua</button>
+              </div>
+            </div>
+            <div id="piList"></div>
+          </section>
+
+          <!-- ---------- UTANG ---------- -->
+          <section class="cb-view" id="v-utang">
+            <div class="cb-pil">
+              <div class="du-seg" id="utFilter">
+                <button class="is-active" data-st="buka">Belum lunas</button>
+                <button data-st="paid">Lunas</button>
+                <button data-st="">Semua</button>
+              </div>
+            </div>
+            <div id="utList"></div>
+          </section>
+
+          <!-- ---------- KONTAK ---------- -->
+          <section class="cb-view" id="v-kontak">
+            <div class="du-search" style="margin-bottom:12px">
+              <i data-lucide="search" class="du-icon"></i>
+              <input class="du-input" id="koCari" placeholder="Cari nama kontak">
+            </div>
+            <div class="du-card du-card--flush">
+              <table class="du-table">
+                <thead><tr><th>Nama</th><th>Jenis</th><th>Telepon</th><th></th></tr></thead>
+                <tbody id="koBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- ---------- AKUN & KATEGORI ---------- -->
+          <section class="cb-view" id="v-akun">
+            <div class="du-cols">
+              <div class="du-stack">
+                <div class="du-card du-card--flush">
+                  <div class="du-section-head" style="margin:10px 14px 6px">
+                    <h2 class="du-h2">Akun kas &amp; rekening</h2>
+                    <button class="du-link" id="akBaru">Tambah</button>
+                  </div>
+                  <table class="du-table">
+                    <thead><tr><th>Nama</th><th>Jenis</th><th class="is-num">Saldo awal</th><th class="is-num">Saldo</th></tr></thead>
+                    <tbody id="akBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="du-stack du-aside">
+                <div class="du-card du-card--flush">
+                  <div class="du-section-head" style="margin:10px 14px 6px">
+                    <h2 class="du-h2">Kategori</h2>
+                    <button class="du-link" id="katBaru">Tambah</button>
+                  </div>
+                  <table class="du-table">
+                    <thead><tr><th>Nama</th><th>Jenis</th><th>Masuk laporan</th></tr></thead>
+                    <tbody id="katBody"></tbody>
+                  </table>
+                </div>
+                <div class="du-card">
+                  <p class="du-eyebrow">Kenapa "masuk laporan" ada</p>
+                  <p class="du-small du-muted" style="margin:8px 0 0">
+                    Tidak semua uang masuk adalah pendapatan, dan tidak semua uang keluar
+                    adalah beban. Modal yang Anda setor sendiri bukan pendapatan; mengambil
+                    uang untuk keperluan pribadi bukan beban usaha. Kolom itu yang menjaga
+                    laba-rugi tetap jujur.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- LAPORAN ---------- -->
+          <section class="cb-view" id="v-laporan">
+            <div class="cb-pil">
+              <button class="du-btn du-btn--ghost" id="lpEkspor"><i data-lucide="download" class="du-icon"></i>Ekspor CSV</button>
+              <button class="du-btn du-btn--ghost" id="lpCetak"><i data-lucide="printer" class="du-icon"></i>Cetak / PDF</button>
+            </div>
+            <div class="du-cols">
+              <div class="du-stack">
+                <div class="du-card">
+                  <p class="du-eyebrow">Laba-rugi sederhana</p>
+                  <div id="lpLR" style="margin-top:10px"></div>
+                  <p class="du-small du-faint" style="margin:14px 0 0;line-height:1.5">
+                    Angka ini estimasi berdasarkan data yang Anda catat sendiri. Ini bukan
+                    laporan akuntansi resmi dan bukan laporan pajak.
+                  </p>
+                </div>
+                <div class="du-card du-card--flush">
+                  <div class="du-section-head" style="margin:10px 14px 6px"><h2 class="du-h2">Pengeluaran per kategori</h2></div>
+                  <table class="du-table">
+                    <thead><tr><th>Kategori</th><th>Masuk laporan</th><th class="is-num">Jumlah</th></tr></thead>
+                    <tbody id="lpKatOut"></tbody>
+                  </table>
+                </div>
+                <div class="du-card du-card--flush">
+                  <div class="du-section-head" style="margin:10px 14px 6px"><h2 class="du-h2">Pemasukan per kategori</h2></div>
+                  <table class="du-table">
+                    <thead><tr><th>Kategori</th><th>Masuk laporan</th><th class="is-num">Jumlah</th></tr></thead>
+                    <tbody id="lpKatIn"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="du-stack du-aside">
+                <div class="du-card">
+                  <p class="du-eyebrow">Arus kas periode</p>
+                  <div id="lpArus" style="margin-top:10px"></div>
+                </div>
+                <div class="du-card du-card--flush">
+                  <div class="du-section-head" style="margin:10px 14px 6px"><h2 class="du-h3">Arus kas per akun</h2></div>
+                  <table class="du-table">
+                    <thead><tr><th>Akun</th><th class="is-num">Masuk</th><th class="is-num">Keluar</th></tr></thead>
+                    <tbody id="lpAkun"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- PENGATURAN ---------- -->
+          <section class="cb-view" id="v-pengaturan">
+            <div class="du-cols">
+              <div class="du-stack">
+                <div class="du-card">
+                  <p class="du-eyebrow">Profil usaha</p>
+                  <div class="du-field" style="margin-top:10px">
+                    <label class="du-label" for="stNama">Nama usaha</label>
+                    <input class="du-input" id="stNama" maxlength="120">
+                  </div>
+                  <div class="du-field">
+                    <label class="du-label" for="stJenis">Jenis usaha</label>
+                    <select class="du-input" id="stJenis">
+                      <option value="warung">Warung / toko</option>
+                      <option value="umkm">UMKM / dagang</option>
+                      <option value="jasa">Jasa</option>
+                      <option value="koperasi">Koperasi</option>
+                      <option value="lain">Lainnya</option>
+                    </select>
+                  </div>
+                  <div class="du-field">
+                    <label class="du-label" for="stTelepon">Telepon</label>
+                    <input class="du-input" id="stTelepon" inputmode="tel">
+                  </div>
+                  <div class="du-field">
+                    <label class="du-label" for="stAlamat">Alamat</label>
+                    <input class="du-input" id="stAlamat" maxlength="200">
+                  </div>
+                  <button class="du-btn" id="stSimpan">Simpan</button>
+                </div>
+
+                <div class="du-card du-card--flush" id="cardAnggota">
+                  <div class="du-section-head" style="margin:10px 14px 6px">
+                    <h2 class="du-h2">Anggota usaha</h2>
+                    <button class="du-link" id="agBaru">Tambah</button>
+                  </div>
+                  <table class="du-table">
+                    <thead><tr><th>Email</th><th>Peran</th><th></th></tr></thead>
+                    <tbody id="agBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="du-stack du-aside">
+                <div class="du-card">
+                  <p class="du-eyebrow">Akun Anda</p>
+                  <p style="font-weight:700;margin:8px 0 2px" id="stEmail"></p>
+                  <p class="du-small du-muted" style="margin:0 0 4px">Peran: <span id="stPeran"></span></p>
+                  <p class="du-small du-muted" style="margin:0 0 14px">Status layanan: <span id="stLisensi"></span></p>
+                  <button class="du-btn du-btn--ghost du-btn--block" id="stKeluar">Keluar</button>
+                </div>
+                <div class="du-card">
+                  <p class="du-eyebrow">Tentang</p>
+                  <p class="du-small du-muted" style="margin:8px 0 0;line-height:1.55">
+                    CuanBuku — pembukuan sederhana untuk usaha kecil. Data Anda tersimpan
+                    terpisah dari usaha lain, dan transaksi yang sudah memengaruhi laporan
+                    tidak pernah dihapus permanen: ia dibatalkan dengan alasan dan tetap
+                    tercatat di jejak audit.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+
+    <nav class="du-tabbar">
+      <button class="du-tab is-active" data-ke="beranda" aria-label="Beranda"><i data-lucide="house" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="transaksi" aria-label="Transaksi"><i data-lucide="arrow-left-right" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="piutang" aria-label="Piutang"><i data-lucide="hand-coins" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="laporan" aria-label="Laporan"><i data-lucide="chart-column" class="du-icon"></i></button>
+      <button class="du-tab" id="tabLain" aria-label="Lainnya"><i data-lucide="ellipsis" class="du-icon"></i></button>
+    </nav>
+  </div>
+
+  <!-- ============ LEMBAR ============ -->
+  <div class="du-overlay" id="overlay">
+    <div class="du-sheet" role="dialog" aria-modal="true" id="sheet">
+      <div class="du-sheet__grip"></div>
+      <div class="du-sheet__head">
+        <h2 class="du-h2" id="sheetJudul">&nbsp;</h2>
+        <button class="du-iconbtn du-iconbtn--plain" id="sheetTutup" aria-label="Tutup"><i data-lucide="x" class="du-icon"></i></button>
+      </div>
+      <div id="sheetIsi"></div>
+    </div>
+  </div>
+
+  <div class="du-toast"><span></span></div>
+</div>
+
+<div id="cetakArea"></div>
+
+<script src="/du-config.js"></script>
+<script src="/du-auth.js"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   CuanBuku — satu berkas, tanpa framework.
+
+   Seluruh tulis-menulis uang lewat RPC: tidak ada satu pun kebijakan RLS yang
+   mengizinkan klien menulis du_fin_transactions, du_receivables, atau
+   du_payables. Master data (akun kas, kategori, kontak) ditulis langsung lewat
+   PostgREST karena di sana tidak ada aritmetika yang bisa salah.
+   ===================================================================== */
+
+var APP = 'cuanbuku';
+var $  = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+var ikon = function () { try { lucide.createIcons({ attrs: { 'stroke-width': 2 } }); } catch (e) {} };
+
+var KAMUS = {
+  'belum-dikonfigurasi': 'App belum tersambung ke database. Hubungi admin.',
+  'bukan-anggota':       'Anda bukan anggota usaha ini.',
+  'bukan-pemilik':       'Hanya pemilik usaha yang bisa melakukan ini.',
+  'tak-berhak-ubah':     'Peran Anda hanya bisa mencatat, bukan mengubah catatan lama.',
+  'tak-berhak-void':     'Hanya pemilik dan admin yang bisa membatalkan transaksi.',
+  'tak-berhak':          'Peran Anda tidak mengizinkan ini.',
+  'belum-berhak':        'Akun ini belum punya akses CuanBuku.',
+  'nominal-nol':         'Nominalnya harus lebih dari nol.',
+  'jenis-tak-dikenal':   'Jenis transaksinya tidak dikenal.',
+  'kategori-kosong':     'Pilih dulu kategorinya.',
+  'kategori-nonaktif':   'Kategori itu sudah dinonaktifkan. Pilih yang lain.',
+  'kategori-salah-jenis':'Kategori itu bukan untuk jenis transaksi ini.',
+  'kategori-tak-dikenal':'Kategori itu tidak ada di usaha ini.',
+  'akun-tak-dikenal':    'Akun kas itu tidak ada di usaha ini.',
+  'akun-tujuan-kosong':  'Pilih dulu akun tujuan transfernya.',
+  'akun-tujuan-sama':    'Akun tujuan tidak boleh sama dengan akun sumber.',
+  'akun-tujuan-tak-dikenal': 'Akun tujuan itu tidak ada di usaha ini.',
+  'kontak-tak-dikenal':  'Kontak itu tidak ada di usaha ini.',
+  'tanggal-tak-wajar':   'Tanggalnya di luar jangkauan yang wajar. Periksa tahunnya.',
+  'jatuh-tempo-sebelum-tagihan': 'Jatuh tempo tidak boleh sebelum tanggal tagihan.',
+  'transaksi-tak-ada':   'Transaksi itu tidak ditemukan.',
+  'transaksi-sudah-dibatalkan': 'Transaksi itu sudah dibatalkan dan tidak bisa diubah.',
+  'pembayaran-tak-bisa-disunting': 'Baris pembayaran tidak bisa disunting. Batalkan lalu catat ulang.',
+  'piutang-tak-ada':     'Piutang itu tidak ditemukan.',
+  'piutang-dibatalkan':  'Piutang itu sudah dibatalkan.',
+  'utang-tak-ada':       'Utang itu tidak ditemukan.',
+  'utang-dibatalkan':    'Utang itu sudah dibatalkan.',
+  'alasan-wajib':        'Alasannya wajib diisi, minimal 3 huruf.',
+  'periode-tak-sah':     'Rentang tanggalnya tidak masuk akal.',
+  'nama-kosong':         'Nama usaha wajib diisi.',
+  'jalur-tak-sah':       'Berkas itu bukan milik usaha ini.',
+  'jangan-keluarkan-pemilik': 'Pemilik usaha tidak bisa dikeluarkan.',
+  'duplicate key':       'Data itu sudah ada.',
+  'violates foreign key': 'Masih dipakai oleh catatan lain, jadi tidak bisa dihapus. Nonaktifkan saja.',
+  'row-level security':  'Peran Anda tidak mengizinkan perubahan itu.',
+  'Failed to fetch':     'Tidak bisa menghubungi server. Periksa koneksi internet.'
+};
+function pesanGalat(m) {
+  m = String(m || '');
+  for (var k in KAMUS) if (m.indexOf(k) >= 0) return KAMUS[k];
+  return m;
+}
+function diam(p) {
+  return Promise.resolve(p).catch(function (e) {
+    if (e && e.message !== 'no-session') duToast(pesanGalat(e.message), true);
+  });
+}
+
+/* --------------------------------------------------------------- keadaan */
+var USAHA = null;          /* { business_id, nama, peran, ... } */
+var USAHAS = [];
+var AKUN = [];             /* dari du_biz_balances: sudah membawa saldo */
+var KAT = [];
+var KONTAK = [];
+var VIEW = 'beranda';
+var PERIODE = null;        /* { dari, sampai, label } — satu untuk seluruh app */
+var TRX = [];              /* hasil du_trx_list yang sedang ditampilkan */
+var RECV = [];
+var PAYB = [];
+var LAPOR = null;          /* hasil du_biz_report terakhir, dipakai ekspor & cetak */
+
+var bolehKelola = function () { return USAHA && (USAHA.peran === 'owner' || USAHA.peran === 'admin'); };
+var bolehMilik  = function () { return USAHA && USAHA.peran === 'owner'; };
+
+var JENIS_USAHA = { warung: 'Warung / toko', umkm: 'UMKM / dagang', jasa: 'Jasa',
+                    koperasi: 'Koperasi', lain: 'Lainnya' };
+var JENIS_AKUN  = { cash: 'Kas tunai', bank: 'Bank', ewallet: 'E-wallet', other: 'Lainnya' };
+var GRUP = { revenue: 'Pendapatan', other_income: 'Penerimaan lain',
+             cogs: 'HPP / pembelian', expense: 'Beban operasional',
+             other_expense: 'Pengeluaran lain' };
+var JENIS_TRX = { income: 'Masuk', expense: 'Keluar', transfer: 'Transfer',
+                  receivable_payment: 'Terima piutang', payable_payment: 'Bayar utang' };
+var STATUS_TAGIH = { unpaid: 'Belum dibayar', partial: 'Dibayar sebagian',
+                     paid: 'Lunas', cancelled: 'Dibatalkan' };
+
+/* =====================================================================
+   PEMBANTU UANG DAN TANGGAL
+   ===================================================================== */
+/* Arah uang per jenis baris. Dipakai di daftar, di ekspor, dan di saldo —
+   satu tempat, karena tiga tempat yang masing-masing menebak arahnya adalah
+   tiga kesempatan untuk salah tanda. */
+function arahUang(jenis) {
+  if (jenis === 'income' || jenis === 'receivable_payment') return 1;
+  if (jenis === 'expense' || jenis === 'payable_payment') return -1;
+  return 0;  /* transfer: tidak menambah maupun mengurangi kas usaha */
+}
+function nomTag(jenis, nominal) {
+  var a = arahUang(jenis);
+  var kls = a > 0 ? 'cb-nom--in' : (a < 0 ? 'cb-nom--out' : 'cb-nom--netral');
+  var tanda = a > 0 ? '+' : (a < 0 ? '−' : '');
+  return '<span class="cb-nom ' + kls + '">' + tanda + duRupiah(nominal) + '</span>';
+}
+var isoHariIni = function () {
+  /* Tanggal menurut zona waktu usaha, bukan menurut jam peramban: pemilik yang
+     mencatat pukul 00.30 WIB tidak boleh mendapat tanggal kemarin hanya karena
+     perangkatnya berzona lain. */
+  var tz = (USAHA && USAHA.timezone) || 'Asia/Jakarta';
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .format(new Date());
+  } catch (e) { return new Date().toISOString().slice(0, 10); }
+};
+/* 'T00:00:00' ditambahkan dengan sengaja. new Date('2026-12-01') diurai sebagai
+   tengah malam UTC, jadi di zona waktu barat Greenwich ia menjadi tanggal 30
+   November — dan seluruh tanggal di layar bergeser satu hari tanpa ada yang
+   bisa menjelaskannya. Dengan waktu disertakan, ia diurai sebagai waktu lokal. */
+var tglPendek = function (iso) {
+  if (!iso) return '-';
+  return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: '2-digit' });
+};
+var tglPanjang = function (iso) {
+  if (!iso) return '-';
+  return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID',
+    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+};
+function geserHari(iso, n) {
+  var d = new Date(iso + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function awalBulan(iso) { return iso.slice(0, 8) + '01'; }
+function akhirBulan(iso) {
+  var d = new Date(iso.slice(0, 4), +iso.slice(5, 7), 0);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function setPeriode(dari, sampai, label) {
+  PERIODE = { dari: dari, sampai: sampai, label: label };
+  try { localStorage.setItem('digiuse-cuanbuku-periode', JSON.stringify(PERIODE)); } catch (e) {}
+}
+function labelPeriode() {
+  if (!PERIODE) return '';
+  return PERIODE.label + ' · ' + tglPendek(PERIODE.dari) + ' – ' + tglPendek(PERIODE.sampai);
+}
+function periodeBawaan() {
+  var h = isoHariIni();
+  setPeriode(awalBulan(h), akhirBulan(h), 'Bulan ini');
+}
+
+/* Input nominal: titik ribuan hidup saat diketik, caret dijaga dengan
+   menghitung digit sebelum caret — bukan dilempar ke ujung. Tanpa penjagaan
+   itu, memperbaiki satu angka di tengah nominal berarti mengetik ulang
+   semuanya. */
+function formatUang(el) {
+  var pos = el.selectionStart || 0;
+  var sebelum = el.value.slice(0, pos).replace(/\D/g, '').length;
+  var digit = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  var out = digit ? (+digit).toLocaleString('id-ID') : '';
+  el.value = out;
+  var n = 0, i = 0;
+  for (i = 0; i < out.length && n < sebelum; i++) if (/\d/.test(out[i])) n++;
+  try { el.setSelectionRange(i, i); } catch (e) {}
+}
+function bacaUang(sel) {
+  var el = $(sel);
+  return el ? (parseInt((el.value || '').replace(/\D/g, ''), 10) || 0) : 0;
+}
+document.addEventListener('input', function (e) {
+  if (e.target && e.target.matches && e.target.matches('[data-uang]')) formatUang(e.target);
+});
+
+/* =====================================================================
+   GERBANG
+   ===================================================================== */
+var modeGate = 'masuk';
+function pesanGate(teks, jenis) {
+  var el = $('#gateMsg');
+  el.className = 'cb-msg is-' + (jenis || 'err');
+  el.innerHTML = teks;
+}
+/* CATATAN URUTAN: setModeGate MENYEMBUNYIKAN kotak pesan — itu memang gunanya
+   saat orang berpindah tab. Jadi panggil setModeGate() DULU, baru pesanGate(). */
+function setModeGate(m) {
+  modeGate = m;
+  $('#tabMasuk').classList.toggle('is-active', m === 'masuk');
+  $('#tabDaftar').classList.toggle('is-active', m === 'daftar');
+  $('#btnGate').textContent = m === 'masuk' ? 'Masuk' : 'Daftar';
+  $('#gSandi').setAttribute('autocomplete', m === 'masuk' ? 'current-password' : 'new-password');
+  $('#gHint').textContent = m === 'masuk' ? 'Minimal 6 karakter.'
+    : 'Minimal 6 karakter. Pakai email yang sama dengan saat membeli.';
+  $('#gateMsg').className = 'cb-msg';
+  $('#gateMsg').innerHTML = '';
+}
+function hanya(id) {
+  ['gate', 'lock', 'onboard'].forEach(function (k) {
+    $('#' + k).style.display = (k === id) ? 'grid' : 'none';
+  });
+  $('#app').classList.toggle('on', id === 'app');
+}
+function tampilGerbang(teks) {
+  hanya('gate');
+  if (teks) { setModeGate('masuk'); pesanGate(teks, 'err'); }
+}
+DUAuth.saatSesiHabis(tampilGerbang);
+
+$('#tabMasuk').addEventListener('click', function () { setModeGate('masuk'); });
+$('#tabDaftar').addEventListener('click', function () { setModeGate('daftar'); });
+
+$('#formGate').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var b = $('#btnGate'), email = $('#gEmail').value, sandi = $('#gSandi').value;
+  b.disabled = true;
+  (modeGate === 'masuk'
+    ? DUAuth.masuk(email, sandi).then(function () { return 'masuk'; })
+    : DUAuth.daftar(email, sandi)
+  ).then(function (hasil) {
+    $('#gSandi').value = '';
+    if (hasil === 'perlu-konfirmasi') {
+      setModeGate('masuk');
+      pesanGate('Akun dibuat. Buka email Anda dan klik tautan konfirmasinya, lalu masuk di sini.', 'ok');
+      return;
+    }
+    return mulai();
+  }).catch(function (err) {
+    pesanGate(duEsc(pesanGalat(err.message)), 'err');
+  }).then(function () { b.disabled = false; });
+});
+
+$('#btnLupa').addEventListener('click', function () {
+  var email = ($('#gEmail').value || '').trim();
+  if (!email) { setModeGate(modeGate); pesanGate('Isi dulu emailnya di atas.', 'err'); return; }
+  diam(DUAuth.resetSandi(email).then(function () {
+    setModeGate('masuk');
+    pesanGate('Tautan ganti kata sandi dikirim ke ' + duEsc(email) + '.', 'ok');
+  }));
+});
+
+function kunciApp(pesan) {
+  tutupSheet();
+  hanya('lock');
+  $('#lockEmail').textContent = (DUAuth.AUTH && DUAuth.AUTH.email) || '';
+  var el = $('#lockMsg');
+  if (pesan) { el.className = 'cb-msg is-info'; el.textContent = pesan; }
+  else { el.className = 'cb-msg'; el.textContent = ''; }
+}
+$('#lockKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+$('#lockPeriksa').addEventListener('click', function () { diam(mulai()); });
+$('#obKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+$('#stKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+
+/* =====================================================================
+   MULAI — urutannya: sesi → akses → usaha → app
+   ===================================================================== */
+async function mulai() {
+  if (!window.DU.siap()) {
+    tampilGerbang('App ini belum tersambung ke database. Isi <b>/du-config.js</b> lebih dulu.');
+    return;
+  }
+  if (!DUAuth.AUTH || !(await DUAuth.token())) { tampilGerbang(); return; }
+
+  var jawab = await DUAuth.tanyaAkses(APP);
+  if (jawab === null) {
+    /* Server tidak terjangkau. Jawaban terakhir yang tercatat untuk AKUN INI
+       dipercaya; catatan akun lain tidak pernah membuka app untuk akun ini. */
+    if (DUAuth.aksesTercatat(APP) === true) duToast('Mode offline: memakai hasil pemeriksaan terakhir');
+    else { kunciApp('Tidak bisa memeriksa sekarang. Sambungkan internet sebentar, lalu coba lagi.'); return; }
+  } else {
+    DUAuth.catatAkses(APP, jawab.ok);
+    if (!jawab.ok) { kunciApp(); return; }
+  }
+
+  USAHAS = await DUAuth.rpc('du_biz_mine', {});
+  if (!USAHAS.length) {
+    hanya('onboard');
+    /* Pembeli belum punya usaha → onboarding. Staf yang belum dimasukkan ke
+       usaha mana pun melihat layar yang sama tetapi tidak bisa membuat usaha,
+       jadi pesannya harus membedakan keduanya. */
+    if (jawab && jawab.peran === 'anggota') {
+      var m = $('#obMsg');
+      m.className = 'cb-msg is-info';
+      m.textContent = 'Akun ini belum dimasukkan ke usaha mana pun. Minta pemilik usaha '
+        + 'menambahkan email ' + (DUAuth.AUTH.email || '') + ' sebagai anggota.';
+      $('#formUsaha').style.display = 'none';
+    }
+    return;
+  }
+
+  var simpan = null;
+  try { simpan = localStorage.getItem('digiuse-cuanbuku-usaha'); } catch (e) {}
+  USAHA = USAHAS.filter(function (u) { return u.business_id === simpan; })[0] || USAHAS[0];
+  try { localStorage.setItem('digiuse-cuanbuku-usaha', USAHA.business_id); } catch (e) {}
+
+  try {
+    var p = JSON.parse(localStorage.getItem('digiuse-cuanbuku-periode') || 'null');
+    if (p && p.dari && p.sampai) PERIODE = p; else periodeBawaan();
+  } catch (e) { periodeBawaan(); }
+
+  hanya('app');
+  $('#btnUsahaLain').style.display = USAHAS.length > 1 ? '' : 'none';
+  await siapkanUsaha();
+  ke(VIEW);
+}
+
+$('#formUsaha').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var b = $('#btnBuatUsaha');
+  b.disabled = true;
+  diam(DUAuth.rpc('du_biz_create', {
+    p_name: $('#obNama').value,
+    p_business_type: $('#obJenis').value,
+    p_phone: $('#obTelepon').value,
+    p_address: $('#obAlamat').value
+  }).then(function (h) {
+    if (!h || !h.ok) throw new Error('gagal');
+    try { localStorage.setItem('digiuse-cuanbuku-usaha', h.business_id); } catch (e2) {}
+    return mulai();
+  })).then(function () { b.disabled = false; });
+});
+
+async function siapkanUsaha() {
+  $('#stEmail').textContent = (DUAuth.AUTH && DUAuth.AUTH.email) || '';
+  $('#stPeran').textContent = ({ owner: 'Pemilik', admin: 'Admin usaha', staff: 'Staf pencatat' })[USAHA.peran] || '';
+  $('#stLisensi').textContent = ({ active: 'Aktif', suspended: 'Ditangguhkan', expired: 'Kedaluwarsa' })[USAHA.lisensi]
+    || USAHA.lisensi || 'Aktif';
+  $('#stNama').value = USAHA.nama || '';
+  $('#stJenis').value = USAHA.jenis || 'umkm';
+  $('#stTelepon').value = USAHA.phone || '';
+  $('#stAlamat').value = USAHA.address || '';
+
+  /* Peran menyembunyikan menu DAN servernya menolak. Dua lapis, karena yang
+     satu menjelaskan dan yang satu menjamin: kebijakan RLS dan pemeriksaan di
+     tiap RPC tetap berlaku kalau tombolnya ditemukan lewat konsol. */
+  var kelola = bolehKelola();
+  ['laporan', 'piutang', 'utang'].forEach(function (v) {
+    $$('[data-ke="' + v + '"]').forEach(function (b) { b.style.display = kelola ? '' : 'none'; });
+  });
+  $('#cardAnggota').style.display = kelola ? '' : 'none';
+  ['stNama', 'stJenis', 'stTelepon', 'stAlamat'].forEach(function (id) {
+    $('#' + id).disabled = !bolehMilik();
+  });
+  $('#stSimpan').style.display = bolehMilik() ? '' : 'none';
+  $('#akBaru').style.display = kelola ? '' : 'none';
+  $('#katBaru').style.display = kelola ? '' : 'none';
+  $('#agBaru').style.display = bolehMilik() ? '' : 'none';
+
+  if (USAHA.lisensi && USAHA.lisensi !== 'active') {
+    duToast('Status layanan usaha: ' + USAHA.lisensi, true);
+  }
+  await muatMaster();
+}
+
+async function muatMaster() {
+  var id = USAHA.business_id;
+  /* Saldo datang dari RPC, bukan dari kolom: saldo yang disimpan akan
+     menyimpang dari buku pada void pertama yang gagal memperbaruinya. */
+  AKUN = await DUAuth.rpc('du_biz_balances', { p_biz: id });
+  KAT = await DUAuth.api('du_fin_categories?select=*&business_id=eq.' + id + '&order=category_type.asc,name.asc');
+  KONTAK = await DUAuth.api('du_contacts?select=*&business_id=eq.' + id + '&order=name.asc');
+  isiPilihanAkun();
+}
+function akunAktif() { return AKUN.filter(function (a) { return a.aktif; }); }
+/* Urutan grup, bukan urutan abjad. Ini bukan kerapian: daftar kategori yang
+   diurutkan abjad menempatkan "Bayar pinjaman" dan "Modal masuk" di posisi
+   pertama — dua kategori yang justru TIDAK masuk hitungan laba — dan apa pun
+   yang terpilih lebih dulu adalah apa yang akan tersimpan ketika orang terburu
+   buru. Yang paling sering dipakai harus berada di atas. */
+var URUT_GRUP = { revenue: 0, other_income: 1, cogs: 0, expense: 1, other_expense: 2 };
+function katAktif(tipe) {
+  return KAT.filter(function (c) { return c.is_active && c.category_type === tipe; })
+    .sort(function (a, b) {
+      var d = URUT_GRUP[a.pl_group] - URUT_GRUP[b.pl_group];
+      return d !== 0 ? d : a.name.localeCompare(b.name, 'id');
+    });
+}
+/* Pilihan kategori dikelompokkan dengan <optgroup>, supaya "masuk laporan
+   sebagai apa" terbaca saat memilih dan bukan hanya saat mengelola kategori. */
+function opsiKategori(tipe, terpilih) {
+  var list = katAktif(tipe);
+  if (!list.length) {
+    return '<option value="">(belum ada kategori '
+      + (tipe === 'income' ? 'pemasukan' : 'pengeluaran') + ')</option>';
+  }
+  var urut = tipe === 'income' ? ['revenue', 'other_income']
+                               : ['cogs', 'expense', 'other_expense'];
+  return urut.map(function (g) {
+    var isi = list.filter(function (c) { return c.pl_group === g; });
+    if (!isi.length) return '';
+    return '<optgroup label="' + duEsc(GRUP[g]) + '">' + isi.map(function (c) {
+      return '<option value="' + duEsc(c.id) + '"'
+        + (c.id === terpilih ? ' selected' : '') + '>' + duEsc(c.name) + '</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+}
+function namaAkun(id) {
+  var a = AKUN.filter(function (x) { return x.account_id === id; })[0];
+  return a ? a.nama : '-';
+}
+function isiPilihanAkun() {
+  $('#trAkun').innerHTML = '<option value="">Semua akun</option>' + AKUN.map(function (a) {
+    return '<option value="' + duEsc(a.account_id) + '">' + duEsc(a.nama) + '</option>';
+  }).join('');
+}
+
+/* =====================================================================
+   NAVIGASI
+   ===================================================================== */
+var JUDUL = {
+  beranda: 'Beranda', transaksi: 'Transaksi', piutang: 'Piutang', utang: 'Utang',
+  kontak: 'Kontak', akun: 'Akun & kategori', laporan: 'Laporan', pengaturan: 'Pengaturan'
+};
+/* Halaman yang angkanya mengikuti periode. Tombol periode disembunyikan di
+   halaman lain supaya tidak terlihat seperti tombol yang tidak bekerja. */
+var PAKAI_PERIODE = { beranda: 1, transaksi: 1, laporan: 1 };
+
+function ke(v) {
+  if (!bolehKelola() && (v === 'laporan' || v === 'piutang' || v === 'utang')) v = 'beranda';
+  VIEW = v;
+  $$('.cb-view').forEach(function (s) { s.classList.toggle('on', s.id === 'v-' + v); });
+  $$('.du-nav-item').forEach(function (b) { b.classList.toggle('is-active', b.dataset.ke === v); });
+  $$('.du-tab').forEach(function (b) { b.classList.toggle('is-active', b.dataset.ke === v); });
+  $('#hdJudul').textContent = JUDUL[v] || v;
+  $('#hdSub').textContent = PAKAI_PERIODE[v] ? labelPeriode() : (USAHA ? USAHA.nama : '');
+  $('#btnPeriode').style.display = PAKAI_PERIODE[v] ? '' : 'none';
+
+  var aksi = $('#hdAksi');
+  aksi.style.display = 'none';
+  var tombol = {
+    beranda:   ['Catat', 'trx-baru', true],
+    transaksi: ['Transaksi baru', 'trx-baru', true],
+    piutang:   ['Piutang baru', 'piutang-baru', bolehKelola()],
+    utang:     ['Utang baru', 'utang-baru', bolehKelola()],
+    kontak:    ['Kontak baru', 'kontak-baru', bolehKelola()]
+  }[v];
+  if (tombol && tombol[2]) {
+    aksi.style.display = '';
+    aksi.textContent = tombol[0];
+    aksi.dataset.aksi = tombol[1];
+  }
+
+  var muat = {
+    beranda: muatBeranda, transaksi: muatTransaksi, piutang: muatPiutang,
+    utang: muatUtang, kontak: gambarKontak, akun: gambarAkun,
+    laporan: muatLaporan, pengaturan: muatPengaturan
+  }[v];
+  if (muat) diam(muat());
+  ikon();
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-ke]');
+  if (b && !b.closest('.du-table')) { ke(b.dataset.ke); return; }
+});
+
+$('#hdAksi').addEventListener('click', function () {
+  var a = this.dataset.aksi;
+  if (a === 'trx-baru') sheetTrx(null);
+  if (a === 'piutang-baru') sheetTagihan('piutang', null);
+  if (a === 'utang-baru') sheetTagihan('utang', null);
+  if (a === 'kontak-baru') sheetKontak(null);
+});
+
+$('#tabLain').addEventListener('click', function () {
+  bukaSheet('Lainnya',
+    '<div class="du-list">'
+    + [['utang', 'receipt-text', 'Utang'], ['kontak', 'users', 'Kontak'],
+       ['akun', 'wallet', 'Akun & kategori'], ['pengaturan', 'settings', 'Pengaturan']]
+      .filter(function (r) { return r[0] !== 'utang' || bolehKelola(); })
+      .map(function (r) {
+        return '<button class="du-row cb-rowbtn" data-lain="' + r[0] + '" style="padding:11px 14px">'
+          + '<span class="du-row__icon"><i data-lucide="' + r[1] + '" class="du-icon"></i></span>'
+          + '<span class="du-row__body"><span class="du-row__title">' + r[2] + '</span></span></button>';
+      }).join('')
+    + '</div>');
+});
+
+$('#btnUsahaLain').addEventListener('click', function () {
+  bukaSheet('Pilih usaha', '<div class="du-list">' + USAHAS.map(function (u) {
+    return '<button class="du-row cb-rowbtn" data-usaha="' + duEsc(u.business_id) + '" style="padding:11px 14px">'
+      + '<span class="du-row__icon"><i data-lucide="building-2" class="du-icon"></i></span>'
+      + '<span class="du-row__body"><span class="du-row__title">' + duEsc(u.nama) + '</span>'
+      + '<span class="du-row__meta"><span class="du-chip">' + duEsc(u.peran) + '</span></span></span>'
+      + (u.business_id === USAHA.business_id ? '<span class="du-badge du-badge--info">Aktif</span>' : '')
+      + '</button>';
+  }).join('') + '</div>');
+});
+
+/* =====================================================================
+   PERIODE — satu rentang untuk dasbor, daftar transaksi, dan laporan
+   (PRD bab 5.4: filter periode yang konsisten dan rentangnya ditampilkan)
+   ===================================================================== */
+$('#btnPeriode').addEventListener('click', function () {
+  var h = isoHariIni();
+  var bulanLalu = geserHari(awalBulan(h), -1);
+  var pilihan = [
+    ['Hari ini', h, h],
+    ['7 hari terakhir', geserHari(h, -6), h],
+    ['30 hari terakhir', geserHari(h, -29), h],
+    ['Bulan ini', awalBulan(h), akhirBulan(h)],
+    ['Bulan lalu', awalBulan(bulanLalu), akhirBulan(bulanLalu)],
+    ['Tahun ini', h.slice(0, 4) + '-01-01', h]
+  ];
+  bukaSheet('Periode laporan',
+    '<div class="du-list" style="margin:-4px 0 12px">'
+    + pilihan.map(function (p) {
+        return '<button class="du-row cb-rowbtn" data-periode="' + p[1] + '|' + p[2] + '|' + duEsc(p[0]) + '" style="padding:10px 2px">'
+          + '<span class="du-row__body"><span class="du-row__title">' + duEsc(p[0]) + '</span>'
+          + '<span class="du-row__meta"><span class="du-chip">' + tglPendek(p[1]) + ' – ' + tglPendek(p[2]) + '</span></span></span>'
+          + (PERIODE && PERIODE.dari === p[1] && PERIODE.sampai === p[2]
+              ? '<span class="du-badge du-badge--info">Dipakai</span>' : '')
+          + '</button>';
+      }).join('')
+    + '</div>'
+    + '<p class="du-eyebrow">Atau pilih sendiri</p>'
+    + '<div style="display:flex;gap:8px;margin-top:8px">'
+    + '<div class="du-field" style="flex:1;margin:0"><label class="du-label" for="pDari">Dari</label>'
+    + '<input class="du-input" type="date" id="pDari" value="' + duEsc(PERIODE.dari) + '"></div>'
+    + '<div class="du-field" style="flex:1;margin:0"><label class="du-label" for="pSampai">Sampai</label>'
+    + '<input class="du-input" type="date" id="pSampai" value="' + duEsc(PERIODE.sampai) + '"></div>'
+    + '</div>'
+    + '<button class="du-btn du-btn--block" id="pPakai" style="margin-top:14px">Pakai rentang ini</button>');
+});
+
+/* =====================================================================
+   LEMBAR (sheet)
+   ===================================================================== */
+function bukaSheet(judul, html) {
+  $('#sheetJudul').textContent = judul;
+  $('#sheetIsi').innerHTML = html;
+  $('#overlay').classList.add('is-open');
+  ikon();
+}
+function tutupSheet() { $('#overlay').classList.remove('is-open'); }
+$('#sheetTutup').addEventListener('click', tutupSheet);
+$('#overlay').addEventListener('click', function (e) { if (e.target === $('#overlay')) tutupSheet(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupSheet(); });
+
+/* Satu penangan klik untuk seluruh isi lembar: isinya digambar ulang tiap kali
+   dibuka, jadi pendengar per tombol akan menumpuk. */
+$('#sheetIsi').addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+
+  if (b.dataset.lain) { tutupSheet(); ke(b.dataset.lain); return; }
+
+  if (b.dataset.usaha) {
+    tutupSheet();
+    USAHA = USAHAS.filter(function (u) { return u.business_id === b.dataset.usaha; })[0];
+    try { localStorage.setItem('digiuse-cuanbuku-usaha', USAHA.business_id); } catch (e2) {}
+    diam(siapkanUsaha().then(function () { ke('beranda'); }));
+    return;
+  }
+
+  if (b.dataset.periode) {
+    var p = b.dataset.periode.split('|');
+    setPeriode(p[0], p[1], p[2]);
+    tutupSheet();
+    ke(VIEW);
+    return;
+  }
+  if (b.id === 'pPakai') {
+    var d = $('#pDari').value, s = $('#pSampai').value;
+    if (!d || !s) { duToast('Isi dua tanggalnya', true); return; }
+    if (s < d) { duToast('Tanggal akhir sebelum tanggal awal', true); return; }
+    setPeriode(d, s, 'Pilihan sendiri');
+    tutupSheet();
+    ke(VIEW);
+    return;
+  }
+
+  if (b.id === 'btnSimpanTrx')  { simpanTrx(); return; }
+  if (b.id === 'btnSimpanTagih'){ simpanTagihan(); return; }
+  if (b.id === 'btnSimpanBayar'){ simpanBayar(); return; }
+  if (b.id === 'btnSimpanKontak'){ simpanKontak(); return; }
+  if (b.id === 'btnSimpanAkun') { simpanAkun(); return; }
+  if (b.id === 'btnSimpanKat')  { simpanKat(); return; }
+  if (b.id === 'btnSimpanAnggota') { simpanAnggota(); return; }
+  if (b.id === 'btnVoid')       { kirimVoid(); return; }
+  if (b.id === 'btnBatalTagih') { kirimBatalTagihan(); return; }
+
+  if (b.dataset.sunting) { sheetTrx(b.dataset.sunting); return; }
+  if (b.dataset.voidTrx) { sheetVoid(b.dataset.voidTrx); return; }
+  if (b.dataset.bayar)   { sheetBayar(b.dataset.bayarJenis, b.dataset.bayar); return; }
+  if (b.dataset.batalTagih) { sheetBatalTagihan(b.dataset.batalJenis, b.dataset.batalTagih); return; }
+  if (b.dataset.hapusLampiran) { hapusLampiran(b.dataset.hapusLampiran); return; }
+});
+
+/* Pilihan jenis transaksi di dalam lembar: mengganti jenis mengganti isian yang
+   relevan (kategori untuk masuk/keluar, akun tujuan untuk transfer). */
+$('#sheetIsi').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-tjenis]');
+  if (!b) return;
+  $$('#tJenis button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  gambarIsianTrx(b.dataset.tjenis);
+});
+
+/* =====================================================================
+   BERANDA
+   ===================================================================== */
+async function muatBeranda() {
+  var d = await DUAuth.rpc('du_biz_dashboard', {
+    p_biz: USAHA.business_id, p_from: PERIODE.dari, p_to: PERIODE.sampai
+  });
+
+  $('#dbSaldo').textContent = duRupiah(d.saldo_total).replace('Rp ', 'Rp ');
+  var nAkun = (d.akun || []).filter(function (a) { return a.aktif; }).length;
+  $('#dbSaldoSub').textContent = nAkun ? ('di ' + nAkun + ' akun kas & rekening') : 'Belum ada akun kas';
+
+  $('#dbMasuk').textContent = duAngka(d.masuk);
+  $('#dbKeluar').textContent = duAngka(d.keluar);
+  $('#dbLaba').textContent = duAngka(d.laba_bersih);
+  $('#dbMasukKet').textContent = 'termasuk terima piutang';
+  $('#dbKeluarKet').textContent = 'termasuk bayar utang';
+
+  /* Cincin membandingkan pengeluaran terhadap pemasukan periode ini. Bukan
+     target — pembukuan tidak punya target bawaan, dan angka yang dikarang
+     sebagai target akan dipercaya. */
+  var masuk = +d.masuk || 0, keluar = +d.keluar || 0;
+  var rasio = masuk > 0 ? keluar / masuk : 0;
+  duRing($('#dbRing'), Math.min(1, rasio));
+  $('#dbRingTeks').textContent = masuk > 0 ? Math.round(rasio * 100) + '%' : '–';
+  $('#dbRing').style.setProperty('--du-ring-color',
+    rasio > 1 ? 'var(--du-danger)' : (rasio > 0.8 ? 'var(--du-warning)' : 'var(--du-c1)'));
+
+  $('#dbPiutang').textContent = duRupiah(d.piutang);
+  $('#dbUtang').textContent = duRupiah(d.utang);
+  $('#dbPiutangN').textContent = d.piutang_n ? '(' + duAngka(d.piutang_n) + ' tagihan)' : '';
+  $('#dbUtangN').textContent = d.utang_n ? '(' + duAngka(d.utang_n) + ' tagihan)' : '';
+
+  $('#dbTerbaru').innerHTML = (d.terbaru || []).length
+    ? d.terbaru.map(barisTrxRingkas).join('')
+    : '<div class="du-empty"><div class="du-empty__art"><i data-lucide="notebook-pen" class="du-icon"></i></div>'
+      + '<p class="du-muted du-small" style="margin:0">Belum ada transaksi di periode ini.</p></div>';
+
+  /* Grafik batang: masuk di atas, keluar di bawah, satu kolom per hari. Hari
+     tanpa transaksi tetap mendapat kolom (dikirim server sebagai nol), supaya
+     minggu yang sepi tidak terlihat seperti minggu yang sibuk. */
+  var seri = d.seri || [];
+  var maks = Math.max.apply(null, seri.map(function (x) {
+    return Math.max(+x.masuk || 0, +x.keluar || 0);
+  }).concat([1]));
+  $('#dbBars').innerHTML = seri.map(function (x) {
+    var hi = Math.round(((+x.masuk || 0) / maks) * 44);
+    var ho = Math.round(((+x.keluar || 0) / maks) * 44);
+    /* slice(0,10): generate_series memulangkan timestamptz, bukan date, jadi
+       nilainya "2026-12-01T00:00:00+00:00" dan menempelkan "T00:00:00" lagi
+       menghasilkan Invalid Date di tooltip. */
+    return '<div title="' + duEsc(tglPendek(String(x.tanggal).slice(0, 10)))
+      + ': +' + duRupiah(x.masuk) + ' / −' + duRupiah(x.keluar) + '">'
+      + '<i class="cb-b-in" style="height:' + hi + '%"></i>'
+      + '<i class="cb-b-out" style="height:' + ho + '%"></i></div>';
+  }).join('');
+
+  $('#dbTempo').innerHTML = (d.tempo || []).length
+    ? '<div class="du-list">' + d.tempo.map(function (t) {
+        var lewat = t.jatuh_tempo < isoHariIni();
+        return '<div class="du-row" style="padding:9px 0">'
+          + '<div class="du-row__body"><p class="du-row__title">' + duEsc(t.pihak || '-') + '</p>'
+          + '<div class="du-row__meta"><span class="du-chip">' + (t.jenis === 'piutang' ? 'Piutang' : 'Utang') + '</span>'
+          + '<span class="du-badge ' + (lewat ? 'du-badge--danger' : 'du-badge--warning') + '">'
+          + (lewat ? 'Lewat ' : '') + tglPendek(t.jatuh_tempo) + '</span></div></div>'
+          + '<div class="du-row__end">' + nomTag(t.jenis === 'piutang' ? 'income' : 'expense', t.sisa) + '</div>'
+          + '</div>';
+      }).join('') + '</div>'
+    : '<p class="du-small du-faint" style="margin:0">Tidak ada tagihan berjatuh tempo.</p>';
+
+  $('#dbAkun').innerHTML = (d.akun || []).length
+    ? d.akun.map(function (a) {
+        return '<tr><td data-label="Akun">' + duEsc(a.nama)
+          + (a.aktif ? '' : ' <span class="du-chip">nonaktif</span>') + '</td>'
+          + '<td data-label="Jenis" class="du-faint">' + duEsc(JENIS_AKUN[a.jenis] || a.jenis) + '</td>'
+          + '<td data-label="Saldo" class="is-num"><b class="cb-nom">' + duRupiah(a.saldo) + '</b></td></tr>';
+      }).join('')
+    : '<tr><td>Belum ada akun kas.</td></tr>';
+
+  ikon();
+}
+
+function barisTrxRingkas(t) {
+  var sub = [JENIS_TRX[t.jenis] || t.jenis];
+  if (t.kategori) sub.push(t.kategori);
+  if (t.jenis === 'transfer') sub.push(t.akun + ' → ' + t.akun_tujuan);
+  else if (t.akun) sub.push(t.akun);
+  return '<button class="du-row cb-rowbtn" data-trx="' + duEsc(t.trx_id) + '" style="padding:11px 14px">'
+    + '<span class="du-row__body"><span class="du-row__title">'
+    + duEsc(t.catatan || t.kategori || JENIS_TRX[t.jenis] || '-') + '</span>'
+    + '<span class="du-row__meta">' + sub.map(function (s) {
+        return '<span class="du-chip">' + duEsc(s) + '</span>';
+      }).join('') + '</span></span>'
+    + '<span class="du-row__end">' + nomTag(t.jenis, t.nominal)
+    + '<span class="du-faint du-small" style="display:block">' + tglPendek(t.tanggal) + '</span></span>'
+    + '</button>';
+}
+/* Satu penangan untuk setiap baris transaksi di mana pun ia digambar. */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-trx]');
+  if (b) sheetDetailTrx(b.dataset.trx);
+});
+
+/* =====================================================================
+   TRANSAKSI
+   ===================================================================== */
+var trTunda = null;
+$('#trCari').addEventListener('input', function () {
+  /* Ditunda 300 ms: mengetik tujuh huruf tidak perlu menjadi tujuh permintaan
+     ke server, dan jawaban yang datang tidak berurutan membuat daftar
+     berkedip ke hasil pencarian yang sudah usang. */
+  clearTimeout(trTunda);
+  trTunda = setTimeout(function () { diam(muatTransaksi()); }, 300);
+});
+$('#trAkun').addEventListener('change', function () { diam(muatTransaksi()); });
+$('#trJenis').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-jenis]');
+  if (!b) return;
+  $$('#trJenis button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  diam(muatTransaksi());
+});
+
+async function muatTransaksi() {
+  var jenis = ($('#trJenis .is-active') || {}).dataset;
+  TRX = await DUAuth.rpc('du_trx_list', {
+    p_biz: USAHA.business_id, p_from: PERIODE.dari, p_to: PERIODE.sampai,
+    p_kind: (jenis && jenis.jenis) || null,
+    p_account: $('#trAkun').value || null,
+    p_q: $('#trCari').value || null,
+    p_include_voided: true, p_limit: 500
+  });
+  var aktif = TRX.filter(function (t) { return t.status === 'active'; });
+  var masuk = aktif.reduce(function (a, t) { return a + (arahUang(t.jenis) > 0 ? +t.nominal : 0); }, 0);
+  var keluar = aktif.reduce(function (a, t) { return a + (arahUang(t.jenis) < 0 ? +t.nominal : 0); }, 0);
+  $('#trKet').textContent = duAngka(TRX.length) + ' baris · masuk ' + duRupiah(masuk)
+    + ' · keluar ' + duRupiah(keluar);
+
+  $('#trBody').innerHTML = TRX.length ? TRX.map(function (t) {
+    var batal = t.status === 'voided';
+    return '<tr><td data-label="Catatan">'
+      + '<button class="cb-rowbtn" data-trx="' + duEsc(t.trx_id) + '" style="font-weight:700">'
+      + duEsc(t.catatan || t.kategori || JENIS_TRX[t.jenis] || '-')
+      + (batal ? ' <span class="du-badge du-badge--danger">Dibatalkan</span>' : '') + '</button></td>'
+      + '<td data-label="Akun">' + duEsc(t.jenis === 'transfer'
+          ? (t.akun + ' → ' + t.akun_tujuan) : (t.akun || '-')) + '</td>'
+      + '<td data-label="Kategori" class="du-faint">' + duEsc(t.kategori || JENIS_TRX[t.jenis] || '-') + '</td>'
+      + '<td data-label="Tanggal">' + tglPendek(t.tanggal) + '</td>'
+      /* Coretan dipasang pada angkanya, bukan pada selnya. Di ponsel design
+         system menggambar label kolom lewat ::before di dalam sel yang sama,
+         dan dekorasi teks menurun ke sana — jadi label "Nominal" ikut
+         tercoret, yang terbaca seperti kerusakan tata letak. */
+      + '<td data-label="Nominal" class="is-num">'
+      + (batal ? '<span style="opacity:.45;text-decoration:line-through">' : '')
+      + nomTag(t.jenis, t.nominal) + (batal ? '</span>' : '') + '</td></tr>';
+  }).join('')
+    : '<tr><td>Belum ada transaksi di periode ini.</td></tr>';
+  ikon();
+}
+
+/* ---------- lembar catat / sunting transaksi ---------- */
+var TRX_SUNTING = null;
+
+function sheetTrx(id) {
+  if (!akunAktif().length) {
+    bukaSheet('Belum ada akun kas',
+      '<p class="du-muted du-small">Buat dulu satu akun kas atau rekening. Setiap transaksi harus '
+      + 'menunjuk akun, kalau tidak saldonya tidak bisa dihitung.</p>'
+      + '<button class="du-btn du-btn--block" data-lain="akun" style="margin-top:12px">Buka Akun &amp; kategori</button>');
+    return;
+  }
+  TRX_SUNTING = id ? (TRX.filter(function (t) { return t.trx_id === id; })[0] || null) : null;
+  var j = TRX_SUNTING ? TRX_SUNTING.jenis : 'expense';
+  if (j === 'receivable_payment' || j === 'payable_payment') {
+    duToast('Baris pembayaran tagihan tidak bisa disunting', true);
+    return;
+  }
+  bukaSheet(TRX_SUNTING ? 'Ubah transaksi' : 'Catat transaksi',
+    '<div class="du-seg du-seg--block" id="tJenis" style="margin-bottom:14px">'
+    + [['expense', 'Keluar'], ['income', 'Masuk'], ['transfer', 'Transfer']].map(function (x) {
+        return '<button data-tjenis="' + x[0] + '"' + (x[0] === j ? ' class="is-active"' : '') + '>' + x[1] + '</button>';
+      }).join('')
+    + '</div><div id="tIsian"></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanTrx" style="margin-top:6px">'
+    + (TRX_SUNTING ? 'Simpan perubahan' : 'Simpan') + '</button>');
+  gambarIsianTrx(j);
+}
+
+function gambarIsianTrx(jenis) {
+  var t = TRX_SUNTING;
+  var opsiAkun = function (terpilih) {
+    return akunAktif().map(function (a) {
+      return '<option value="' + duEsc(a.account_id) + '"' + (a.account_id === terpilih ? ' selected' : '') + '>'
+        + duEsc(a.nama) + ' · ' + duRupiah(a.saldo) + '</option>';
+    }).join('');
+  };
+  var h = '';
+  h += '<div class="du-field"><label class="du-label" for="tNominal">Nominal</label>'
+    + '<input class="du-input" id="tNominal" inputmode="numeric" data-uang placeholder="0"'
+    + ' value="' + (t ? (+t.nominal).toLocaleString('id-ID') : '') + '"></div>';
+
+  if (jenis === 'transfer') {
+    h += '<div class="du-field"><label class="du-label" for="tAkun">Dari akun</label>'
+      + '<select class="du-input" id="tAkun">' + opsiAkun(t ? t.akun_id : null) + '</select></div>'
+      + '<div class="du-field"><label class="du-label" for="tAkunTujuan">Ke akun</label>'
+      + '<select class="du-input" id="tAkunTujuan">' + opsiAkun(t ? t.akun_tujuan_id : null) + '</select></div>'
+      + '<p class="du-hint" style="margin:-6px 0 12px">Transfer memindahkan uang antar akun Anda sendiri. '
+      + 'Ia tidak dihitung sebagai pemasukan maupun pengeluaran usaha.</p>';
+  } else {
+    var tipe = jenis === 'income' ? 'income' : 'expense';
+    h += '<div class="du-field"><label class="du-label" for="tAkun">Akun kas</label>'
+      + '<select class="du-input" id="tAkun">' + opsiAkun(t ? t.akun_id : null) + '</select></div>'
+      + '<div class="du-field"><label class="du-label" for="tKategori">Kategori</label>'
+      + '<select class="du-input" id="tKategori">'
+      + opsiKategori(tipe, t ? t.kategori_id : null)
+      + '</select></div>';
+  }
+
+  h += '<div class="du-field"><label class="du-label" for="tTanggal">Tanggal</label>'
+    + '<input class="du-input" type="date" id="tTanggal" value="' + duEsc(t ? t.tanggal : isoHariIni()) + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="tKontak">Pihak terkait <span class="du-faint">(opsional)</span></label>'
+    + '<select class="du-input" id="tKontak"><option value="">—</option>'
+    + KONTAK.map(function (k) {
+        return '<option value="' + duEsc(k.id) + '"' + (t && k.id === t.kontak_id ? ' selected' : '') + '>'
+          + duEsc(k.name) + '</option>';
+      }).join('')
+    + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="tCatatan">Catatan <span class="du-faint">(opsional)</span></label>'
+    + '<input class="du-input" id="tCatatan" maxlength="200" value="' + duEsc((t && t.catatan) || '') + '"></div>';
+
+  $('#tIsian').innerHTML = h;
+}
+
+function simpanTrx() {
+  var jenis = ($('#tJenis .is-active') || {}).dataset.tjenis;
+  var nominal = bacaUang('#tNominal');
+  if (nominal <= 0) { duToast('Isi dulu nominalnya', true); return; }
+
+  var body = {
+    p_biz: USAHA.business_id,
+    p_kind: jenis,
+    p_account: $('#tAkun').value,
+    p_amount: nominal,
+    p_date: $('#tTanggal').value || null,
+    p_contact: $('#tKontak').value || null,
+    p_description: $('#tCatatan').value || null
+  };
+  if (jenis === 'transfer') body.p_to_account = $('#tAkunTujuan').value || null;
+  else body.p_category = ($('#tKategori') || {}).value || null;
+
+  if (TRX_SUNTING) body.p_id = TRX_SUNTING.trx_id;
+  /* Kunci idempoten hanya untuk baris BARU: menyunting dua kali memang harus
+     tersimpan dua kali. Kuncinya dibuat dari isian, bukan acak, supaya tombol
+     yang ditekan dua kali karena jaringan lambat menghasilkan kunci yang sama. */
+  else body.p_idem = 'cb-' + [jenis, body.p_account, nominal, body.p_date,
+                              (body.p_description || '').slice(0, 24)].join('-');
+
+  var b = $('#btnSimpanTrx');
+  b.disabled = true;
+  diam(DUAuth.rpc('du_trx_save', body).then(function (h) {
+    if (h.status === 'duplikat') duToast('Transaksi itu sudah tercatat');
+    else duToast(h.status === 'diperbarui' ? 'Perubahan tersimpan' : 'Tersimpan');
+    tutupSheet();
+    return muatMaster().then(function () { ke(VIEW); });
+  })).then(function () { b.disabled = false; });
+}
+
+/* ---------- detail transaksi ---------- */
+async function sheetDetailTrx(id) {
+  var t = TRX.filter(function (x) { return x.trx_id === id; })[0];
+  if (!t) {
+    /* Baris dari dasbor tidak ada di TRX. Ambil satu hari di sekitarnya saja —
+       cukup untuk menemukannya tanpa menarik seluruh periode. */
+    var sekitar = await DUAuth.rpc('du_trx_list', {
+      p_biz: USAHA.business_id, p_from: geserHari(isoHariIni(), -400), p_to: geserHari(isoHariIni(), 400),
+      p_include_voided: true, p_limit: 1000
+    });
+    t = sekitar.filter(function (x) { return x.trx_id === id; })[0];
+  }
+  if (!t) { duToast('Transaksi tidak ditemukan', true); return; }
+
+  var lamp = await DUAuth.api('du_fin_attachments?select=*&transaction_id=eq.' + t.trx_id + '&order=created_at.asc');
+  var baris = [
+    ['Jenis', JENIS_TRX[t.jenis] || t.jenis],
+    ['Nominal', duRupiah(t.nominal)],
+    ['Tanggal', tglPanjang(t.tanggal)],
+    [t.jenis === 'transfer' ? 'Dari akun' : 'Akun kas', t.akun || '-']
+  ];
+  if (t.jenis === 'transfer') baris.push(['Ke akun', t.akun_tujuan || '-']);
+  if (t.kategori) baris.push(['Kategori', t.kategori + ' · ' + (GRUP[t.grup] || '')]);
+  if (t.kontak) baris.push(['Pihak', t.kontak]);
+  if (t.catatan) baris.push(['Catatan', t.catatan]);
+  baris.push(['Dicatat', tglPanjang(String(t.dicatat).slice(0, 10)) + ' ' + duJam(t.dicatat)]);
+  if (t.status === 'voided') baris.push(['Dibatalkan', t.alasan_batal || '-']);
+
+  var bisaUbah = bolehKelola() && t.status === 'active'
+    && t.jenis !== 'receivable_payment' && t.jenis !== 'payable_payment';
+
+  bukaSheet('Detail transaksi',
+    (t.status === 'voided' ? '<div class="cb-msg is-err" style="display:block">Transaksi ini sudah dibatalkan dan tidak dihitung di laporan mana pun.</div>' : '')
+    + baris.map(function (r) {
+        return '<div class="cb-lr"><span class="du-muted">' + duEsc(r[0]) + '</span>'
+          + '<b style="text-align:right">' + duEsc(r[1]) + '</b></div>';
+      }).join('')
+    + ((t.piutang_id || t.utang_id)
+        ? '<p class="du-hint" style="margin-top:10px">Baris ini adalah pembayaran tagihan. Untuk mengoreksinya, '
+          + 'batalkan baris ini lalu catat pembayaran yang benar.</p>' : '')
+    + '<div style="margin-top:14px">'
+    + '<p class="du-eyebrow">Bukti</p>'
+    + '<div class="cb-lampiran" id="lampList">'
+    + (lamp.length ? lamp.map(function (a) {
+        return '<a href="#" data-buka-lampiran="' + duEsc(a.storage_path) + '">'
+          + '<i data-lucide="paperclip" class="du-icon du-icon--sm"></i>' + duEsc(a.file_name)
+          + (bolehKelola() ? '<button class="du-iconbtn--plain" data-hapus-lampiran="' + duEsc(a.id)
+              + '" aria-label="Hapus bukti" style="border:0;background:none;cursor:pointer;color:var(--du-danger)">&times;</button>' : '')
+          + '</a>';
+      }).join('') : '<span class="du-small du-faint">Belum ada bukti terlampir.</span>')
+    + '</div>'
+    + (t.status === 'active'
+        ? '<label class="du-btn du-btn--soft du-btn--sm" style="margin-top:10px">'
+          + '<i data-lucide="upload" class="du-icon du-icon--sm"></i>Lampirkan bukti'
+          + '<input type="file" id="lampFile" accept="image/*,application/pdf" style="display:none"></label>' : '')
+    + '</div>'
+    + (bisaUbah
+        ? '<div style="display:flex;gap:8px;margin-top:16px">'
+          + '<button class="du-btn" style="flex:1" data-sunting="' + duEsc(t.trx_id) + '">Ubah</button>'
+          + '<button class="du-btn du-btn--danger" style="flex:1" data-void-trx="' + duEsc(t.trx_id) + '">Batalkan</button>'
+          + '</div>'
+        : (bolehKelola() && t.status === 'active'
+            ? '<button class="du-btn du-btn--danger du-btn--block" style="margin-top:16px" data-void-trx="'
+              + duEsc(t.trx_id) + '">Batalkan</button>' : '')));
+
+  var f = $('#lampFile');
+  if (f) f.addEventListener('change', function () { diam(unggahLampiran(t.trx_id, f.files[0])); });
+}
+
+var VOID_ID = null;
+function sheetVoid(id) {
+  VOID_ID = id;
+  bukaSheet('Batalkan transaksi',
+    '<p class="du-muted du-small">Transaksi tidak dihapus. Ia ditandai dibatalkan, keluar dari semua '
+    + 'laporan dan saldo, tetapi tetap tersimpan beserta alasan dan nama pembatalnya.</p>'
+    + '<div class="du-field" style="margin-top:12px"><label class="du-label" for="vAlasan">Alasan</label>'
+    + '<input class="du-input" id="vAlasan" maxlength="200" placeholder="Salah nominal"></div>'
+    + '<button class="du-btn du-btn--danger du-btn--block" id="btnVoid">Batalkan transaksi</button>');
+}
+function kirimVoid() {
+  var alasan = ($('#vAlasan').value || '').trim();
+  if (alasan.length < 3) { duToast('Isi alasannya, minimal 3 huruf', true); return; }
+  var b = $('#btnVoid');
+  b.disabled = true;
+  diam(DUAuth.rpc('du_trx_void', {
+    p_biz: USAHA.business_id, p_trx: VOID_ID, p_reason: alasan
+  }).then(function (h) {
+    duToast(h.status === 'sudah-dibatalkan' ? 'Sudah dibatalkan sebelumnya' : 'Transaksi dibatalkan');
+    tutupSheet();
+    return muatMaster().then(function () { ke(VIEW); });
+  })).then(function () { b.disabled = false; });
+}
+
+/* =====================================================================
+   LAMPIRAN BUKTI — bucket privat, dibaca lewat signed URL berumur pendek
+   ===================================================================== */
+async function unggahLampiran(trxId, file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { duToast('Berkasnya lebih dari 5 MB', true); return; }
+  var ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  var jalur = USAHA.business_id + '/' + trxId + '-' + Date.now() + '.' + ext;
+  var tk = await DUAuth.token();
+  var r = await fetch(window.DU.SB + '/storage/v1/object/du-bukti/' + jalur, {
+    method: 'POST',
+    headers: { apikey: window.DU.SBK, Authorization: 'Bearer ' + tk, 'Content-Type': file.type || 'application/octet-stream' },
+    body: file
+  });
+  if (!r.ok) throw new Error('Unggah bukti gagal (' + r.status + ')');
+  await DUAuth.rpc('du_att_add', {
+    p_biz: USAHA.business_id, p_trx: trxId, p_path: jalur,
+    p_name: file.name, p_mime: file.type || null, p_size: file.size
+  });
+  duToast('Bukti terlampir');
+  sheetDetailTrx(trxId);
+}
+
+/* Signed URL dibuat saat diklik, bukan saat daftar digambar: membuat sepuluh
+   tautan bertanda tangan untuk sepuluh lampiran yang mungkin tidak dibuka
+   adalah sepuluh permintaan yang terbuang, dan tanda tangannya kedaluwarsa
+   sebelum orangnya menekan. */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-buka-lampiran]');
+  if (!a) return;
+  if (e.target.closest('[data-hapus-lampiran]')) return;
+  e.preventDefault();
+  diam((async function () {
+    var tk = await DUAuth.token();
+    var r = await fetch(window.DU.SB + '/storage/v1/object/sign/du-bukti/' + a.dataset.bukaLampiran, {
+      method: 'POST',
+      headers: { apikey: window.DU.SBK, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: 300 })
+    });
+    var d = await r.json();
+    if (!r.ok || !d.signedURL) throw new Error('Tidak bisa membuka bukti');
+    window.open(window.DU.SB + '/storage/v1' + d.signedURL, '_blank', 'noopener');
+  })());
+});
+
+function hapusLampiran(id) {
+  if (!confirm('Hapus bukti ini? Berkasnya ikut dihapus dan tidak bisa dikembalikan.')) return;
+  diam(DUAuth.rpc('du_att_remove', { p_biz: USAHA.business_id, p_att: id }).then(async function (h) {
+    if (h && h.jalur) {
+      var tk = await DUAuth.token();
+      /* Gagal menghapus berkasnya tidak dilaporkan sebagai kegagalan: barisnya
+         sudah hilang, jadi lampirannya memang sudah tidak terlihat siapa pun. */
+      try {
+        await fetch(window.DU.SB + '/storage/v1/object/du-bukti/' + h.jalur, {
+          method: 'DELETE', headers: { apikey: window.DU.SBK, Authorization: 'Bearer ' + tk }
+        });
+      } catch (e) {}
+    }
+    duToast('Bukti dihapus');
+    tutupSheet();
+  }));
+}
+
+/* =====================================================================
+   PIUTANG DAN UTANG — satu kode untuk keduanya, arah uangnya yang berbeda
+   ===================================================================== */
+$('#piFilter').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-st]');
+  if (!b) return;
+  $$('#piFilter button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  diam(muatPiutang());
+});
+$('#utFilter').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-st]');
+  if (!b) return;
+  $$('#utFilter button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  diam(muatUtang());
+});
+
+async function muatPiutang() {
+  RECV = await DUAuth.rpc('du_recv_list', { p_biz: USAHA.business_id });
+  gambarTagihan('piutang');
+}
+async function muatUtang() {
+  PAYB = await DUAuth.rpc('du_pay_list', { p_biz: USAHA.business_id });
+  gambarTagihan('utang');
+}
+
+function gambarTagihan(jenis) {
+  var piutang = jenis === 'piutang';
+  var data = piutang ? RECV : PAYB;
+  var st = (($(piutang ? '#piFilter .is-active' : '#utFilter .is-active') || {}).dataset || {}).st;
+  var list = data.filter(function (x) {
+    if (st === 'buka') return x.status === 'unpaid' || x.status === 'partial';
+    if (st === 'paid') return x.status === 'paid';
+    return true;
+  });
+  var sisaTotal = list.reduce(function (a, x) {
+    return a + ((x.status === 'unpaid' || x.status === 'partial') ? +x.sisa : 0);
+  }, 0);
+
+  var html = '<p class="du-small du-faint" style="margin:0 0 10px">'
+    + duAngka(list.length) + ' tagihan · belum lunas ' + duRupiah(sisaTotal) + '</p>';
+
+  html += list.length ? list.map(function (x) {
+    var id = piutang ? x.recv_id : x.pay_id;
+    var lewat = x.jatuh_tempo && x.jatuh_tempo < isoHariIni()
+      && (x.status === 'unpaid' || x.status === 'partial');
+    var lencana = { unpaid: 'du-badge--warning', partial: 'du-badge--info',
+                    paid: 'du-badge--success', cancelled: '' }[x.status] || '';
+    return '<div class="du-card" style="margin-bottom:10px">'
+      + '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">'
+      + '<div style="min-width:0">'
+      + '<p class="du-h3" style="margin:0">' + duEsc(x.pihak || '-') + '</p>'
+      + '<div class="du-row__meta" style="margin-top:6px">'
+      + '<span class="du-badge ' + lencana + '">' + duEsc(STATUS_TAGIH[x.status] || x.status) + '</span>'
+      + (x.nomor ? '<span class="du-chip">' + duEsc(x.nomor) + '</span>' : '')
+      + (x.jatuh_tempo ? '<span class="du-badge ' + (lewat ? 'du-badge--danger' : '') + '">'
+          + (lewat ? 'Lewat tempo ' : 'Tempo ') + tglPendek(x.jatuh_tempo) + '</span>' : '')
+      + (x.akrual ? '' : '<span class="du-chip">bukan ' + (piutang ? 'pendapatan' : 'beban') + '</span>')
+      + '</div>'
+      + (x.catatan ? '<p class="du-small du-muted" style="margin:8px 0 0">' + duEsc(x.catatan) + '</p>' : '')
+      + '</div>'
+      + '<div style="text-align:right;flex:none">'
+      + '<div class="cb-nom ' + (piutang ? 'cb-nom--in' : 'cb-nom--out') + '" style="font-size:17px">'
+      + duRupiah(x.sisa) + '</div>'
+      + '<div class="du-small du-faint">dari ' + duRupiah(x.total) + '</div>'
+      + '</div></div>'
+      + (x.status === 'cancelled'
+          ? '<p class="du-small du-faint" style="margin:10px 0 0">Dibatalkan: ' + duEsc(x.alasan_batal || '-') + '</p>'
+          : '<div style="display:flex;gap:8px;margin-top:12px">'
+            + (x.status !== 'paid'
+                ? '<button class="du-btn du-btn--sm" data-bayar="' + duEsc(id) + '" data-bayar-jenis="' + jenis + '">'
+                  + (piutang ? 'Catat penerimaan' : 'Catat pembayaran') + '</button>' : '')
+            + '<button class="du-btn du-btn--sm du-btn--ghost" data-rinci="' + duEsc(id) + '" data-rinci-jenis="' + jenis + '">Rincian</button>'
+            + '</div>')
+      + '</div>';
+  }).join('')
+    : '<div class="du-card"><div class="du-empty"><div class="du-empty__art">'
+      + '<i data-lucide="' + (piutang ? 'hand-coins' : 'receipt-text') + '" class="du-icon"></i></div>'
+      + '<p class="du-muted du-small" style="margin:0">Belum ada ' + jenis + ' di daftar ini.</p></div></div>';
+
+  $(piutang ? '#piList' : '#utList').innerHTML = html;
+  ikon();
+}
+
+/* Tombol di dalam kartu tagihan ada di halaman, bukan di lembar, jadi
+   penanganannya di document. */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-bayar],[data-rinci]');
+  if (!b) return;
+  if (b.dataset.bayar) sheetBayar(b.dataset.bayarJenis, b.dataset.bayar);
+  else sheetRinciTagihan(b.dataset.rinciJenis, b.dataset.rinci);
+});
+
+function cariTagihan(jenis, id) {
+  return (jenis === 'piutang' ? RECV : PAYB).filter(function (x) {
+    return (jenis === 'piutang' ? x.recv_id : x.pay_id) === id;
+  })[0];
+}
+
+var TAGIH_JENIS = null, TAGIH_ID = null;
+
+function sheetTagihan(jenis, id) {
+  var piutang = jenis === 'piutang';
+  if (!KONTAK.length) {
+    bukaSheet('Belum ada kontak',
+      '<p class="du-muted du-small">Setiap ' + jenis + ' harus punya pihak terkait — siapa yang berutang '
+      + 'kepada Anda, atau kepada siapa Anda berutang. Buat dulu kontaknya.</p>'
+      + '<button class="du-btn du-btn--block" data-lain="kontak" style="margin-top:12px">Buka Kontak</button>');
+    return;
+  }
+  TAGIH_JENIS = jenis; TAGIH_ID = id || null;
+  var tipeKat = piutang ? 'income' : 'expense';
+  bukaSheet(piutang ? 'Piutang baru' : 'Utang baru',
+    '<div class="du-field"><label class="du-label" for="gKontak">' + (piutang ? 'Siapa yang berutang' : 'Kepada siapa') + '</label>'
+    + '<select class="du-input" id="gKontak">' + KONTAK.map(function (k) {
+        return '<option value="' + duEsc(k.id) + '">' + duEsc(k.name) + '</option>';
+      }).join('') + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="gTotal">Nominal tagihan</label>'
+    + '<input class="du-input" id="gTotal" inputmode="numeric" data-uang placeholder="0"></div>'
+    + '<div style="display:flex;gap:8px">'
+    + '<div class="du-field" style="flex:1"><label class="du-label" for="gTanggal">Tanggal tagihan</label>'
+    + '<input class="du-input" type="date" id="gTanggal" value="' + duEsc(isoHariIni()) + '"></div>'
+    + '<div class="du-field" style="flex:1"><label class="du-label" for="gTempo">Jatuh tempo</label>'
+    + '<input class="du-input" type="date" id="gTempo"></div>'
+    + '</div>'
+    + '<div class="du-field"><label class="du-label" for="gNomor">Nomor tagihan <span class="du-faint">(opsional)</span></label>'
+    + '<input class="du-input" id="gNomor" maxlength="60" placeholder="INV-001"></div>'
+    + '<div class="du-field"><span class="du-label">Masuk laporan laba-rugi?</span>'
+    + '<div class="du-seg du-seg--block" id="gAkrual">'
+    + '<button type="button" data-akrual="1" class="is-active">Ya, akui sekarang</button>'
+    + '<button type="button" data-akrual="0">Tidak</button></div>'
+    + '<span class="du-hint" id="gAkrualKet">' + (piutang
+        ? 'Pendapatan diakui pada tanggal tagihan. Saat uangnya diterima nanti, ia tidak dihitung lagi sebagai pendapatan.'
+        : 'Beban diakui pada tanggal tagihan. Saat dibayar nanti, ia tidak dihitung lagi sebagai beban.') + '</span></div>'
+    + '<div class="du-field" id="gKatWrap"><label class="du-label" for="gKategori">Kategori</label>'
+    + '<select class="du-input" id="gKategori">' + opsiKategori(tipeKat, null) + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="gCatatan">Catatan <span class="du-faint">(opsional)</span></label>'
+    + '<input class="du-input" id="gCatatan" maxlength="200"></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanTagih">Simpan</button>');
+}
+
+$('#sheetIsi').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-akrual]');
+  if (!b) return;
+  $$('#gAkrual button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  $('#gKatWrap').style.display = b.dataset.akrual === '1' ? '' : 'none';
+  $('#gAkrualKet').textContent = b.dataset.akrual === '1'
+    ? (TAGIH_JENIS === 'piutang'
+        ? 'Pendapatan diakui pada tanggal tagihan. Saat uangnya diterima nanti, ia tidak dihitung lagi sebagai pendapatan.'
+        : 'Beban diakui pada tanggal tagihan. Saat dibayar nanti, ia tidak dihitung lagi sebagai beban.')
+    : 'Tagihan ini tidak masuk laba-rugi. Pakai ini untuk uang yang dipinjamkan atau dipinjam, bukan untuk jual-beli.';
+});
+
+function simpanTagihan() {
+  var total = bacaUang('#gTotal');
+  if (total <= 0) { duToast('Isi dulu nominal tagihannya', true); return; }
+  var akrual = (($('#gAkrual .is-active') || {}).dataset || {}).akrual === '1';
+  var body = {
+    p_biz: USAHA.business_id,
+    p_contact: $('#gKontak').value,
+    p_total: total,
+    p_due: $('#gTempo').value || null,
+    p_ref: $('#gNomor').value || null,
+    p_notes: $('#gCatatan').value || null,
+    p_category: akrual ? ($('#gKategori').value || null) : null,
+    p_recognize: akrual,
+    p_issued: $('#gTanggal').value || null
+  };
+  var b = $('#btnSimpanTagih');
+  b.disabled = true;
+  diam(DUAuth.rpc(TAGIH_JENIS === 'piutang' ? 'du_recv_create' : 'du_pay_create', body).then(function (h) {
+    duToast(h.status === 'duplikat' ? 'Nomor tagihan itu sudah ada' : 'Tagihan dibuat');
+    tutupSheet();
+    ke(TAGIH_JENIS);
+  })).then(function () { b.disabled = false; });
+}
+
+function sheetBayar(jenis, id) {
+  var piutang = jenis === 'piutang';
+  var x = cariTagihan(jenis, id);
+  if (!x) { duToast('Tagihan tidak ditemukan', true); return; }
+  if (!akunAktif().length) { duToast('Buat dulu akun kasnya', true); return; }
+  TAGIH_JENIS = jenis; TAGIH_ID = id;
+  bukaSheet(piutang ? 'Catat penerimaan' : 'Catat pembayaran',
+    '<div class="cb-lr"><span class="du-muted">' + duEsc(x.pihak) + '</span><b>' + duRupiah(x.total) + '</b></div>'
+    + '<div class="cb-lr"><span class="du-muted">Sisa</span><b>' + duRupiah(x.sisa) + '</b></div>'
+    + '<div class="du-field" style="margin-top:14px"><label class="du-label" for="bNominal">Nominal</label>'
+    + '<input class="du-input" id="bNominal" inputmode="numeric" data-uang value="' + (+x.sisa).toLocaleString('id-ID') + '">'
+    + '<span class="du-hint">Tidak boleh lebih dari sisa tagihan.</span></div>'
+    + '<div class="du-field"><label class="du-label" for="bAkun">' + (piutang ? 'Masuk ke akun' : 'Dibayar dari akun') + '</label>'
+    + '<select class="du-input" id="bAkun">' + akunAktif().map(function (a) {
+        return '<option value="' + duEsc(a.account_id) + '">' + duEsc(a.nama) + ' · ' + duRupiah(a.saldo) + '</option>';
+      }).join('') + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="bTanggal">Tanggal</label>'
+    + '<input class="du-input" type="date" id="bTanggal" value="' + duEsc(isoHariIni()) + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="bCatatan">Catatan <span class="du-faint">(opsional)</span></label>'
+    + '<input class="du-input" id="bCatatan" maxlength="200"></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanBayar">Simpan</button>');
+}
+
+function simpanBayar() {
+  var nominal = bacaUang('#bNominal');
+  if (nominal <= 0) { duToast('Isi dulu nominalnya', true); return; }
+  var piutang = TAGIH_JENIS === 'piutang';
+  var body = {
+    p_biz: USAHA.business_id,
+    p_account: $('#bAkun').value,
+    p_amount: nominal,
+    p_date: $('#bTanggal').value || null,
+    p_note: $('#bCatatan').value || null,
+    /* Kunci idempoten dari isian: tombol yang ditekan dua kali di jaringan
+       lambat tidak boleh mencatat pembayaran dua kali. */
+    p_idem: 'cb-bayar-' + TAGIH_ID + '-' + nominal + '-' + ($('#bTanggal').value || '')
+  };
+  if (piutang) body.p_recv = TAGIH_ID; else body.p_pay = TAGIH_ID;
+
+  var b = $('#btnSimpanBayar');
+  b.disabled = true;
+  diam(DUAuth.rpc(piutang ? 'du_recv_pay' : 'du_pay_pay', body).then(function (h) {
+    if (h.status === 'melebihi-sisa') { duToast('Lebih besar dari sisa tagihan (' + duRupiah(h.sisa) + ')', true); return; }
+    if (h.status === 'sudah-lunas') { duToast('Tagihan ini sudah lunas', true); return; }
+    if (h.status === 'duplikat') duToast('Pembayaran itu sudah tercatat');
+    else duToast('Pembayaran tercatat');
+    tutupSheet();
+    return muatMaster().then(function () { ke(TAGIH_JENIS); });
+  })).then(function () { b.disabled = false; });
+}
+
+function sheetRinciTagihan(jenis, id) {
+  var piutang = jenis === 'piutang';
+  var x = cariTagihan(jenis, id);
+  if (!x) { duToast('Tagihan tidak ditemukan', true); return; }
+  var bayar = (x.pembayaran || []).filter(function (p) { return p.trx_id; });
+  bukaSheet('Rincian ' + jenis,
+    [['Pihak', x.pihak], ['Nomor', x.nomor || '-'], ['Total', duRupiah(x.total)],
+     ['Sudah dibayar', duRupiah(x.bayar)], ['Sisa', duRupiah(x.sisa)],
+     ['Tanggal tagihan', tglPanjang(x.tanggal)],
+     ['Jatuh tempo', x.jatuh_tempo ? tglPanjang(x.jatuh_tempo) : '-'],
+     ['Status', STATUS_TAGIH[x.status] || x.status],
+     ['Masuk laba-rugi', x.akrual ? ('Ya · ' + (x.kategori || '-')) : 'Tidak']
+    ].map(function (r) {
+      return '<div class="cb-lr"><span class="du-muted">' + duEsc(r[0]) + '</span>'
+        + '<b style="text-align:right">' + duEsc(r[1]) + '</b></div>';
+    }).join('')
+    + '<p class="du-eyebrow" style="margin-top:16px">Riwayat pembayaran</p>'
+    + (bayar.length
+        ? '<div class="du-list">' + bayar.map(function (p) {
+            var batal = p.status === 'voided';
+            return '<button class="du-row cb-rowbtn" data-trx="' + duEsc(p.trx_id) + '" style="padding:9px 0">'
+              + '<span class="du-row__body"><span class="du-row__title">' + duRupiah(p.nominal)
+              + (batal ? ' <span class="du-badge du-badge--danger">Dibatalkan</span>' : '') + '</span>'
+              + '<span class="du-row__meta"><span class="du-chip">' + duEsc(p.akun || '-') + '</span>'
+              + '<span class="du-chip">' + tglPendek(p.tanggal) + '</span></span></span></button>';
+          }).join('') + '</div>'
+        : '<p class="du-small du-faint" style="margin:6px 0 0">Belum ada pembayaran.</p>')
+    + (x.status !== 'cancelled' && bolehKelola()
+        ? '<button class="du-btn du-btn--ghost du-btn--block" style="margin-top:16px;color:var(--du-danger);border-color:var(--du-danger)"'
+          + ' data-batal-tagih="' + duEsc(id) + '" data-batal-jenis="' + jenis + '">Batalkan tagihan</button>'
+        : ''));
+}
+
+function sheetBatalTagihan(jenis, id) {
+  TAGIH_JENIS = jenis; TAGIH_ID = id;
+  bukaSheet('Batalkan tagihan',
+    '<p class="du-muted du-small">Tagihan yang dibatalkan keluar dari daftar belum lunas dan dari '
+    + 'laba-rugi, tetapi tetap tersimpan beserta alasannya. Kalau tagihan ini sudah pernah dibayar, '
+    + 'batalkan dulu pembayarannya satu per satu dari rincian — uang yang sudah masuk kas tidak boleh '
+    + 'hilang dalam satu klik yang tidak menyebutkannya.</p>'
+    + '<div class="du-field" style="margin-top:12px"><label class="du-label" for="btAlasan">Alasan</label>'
+    + '<input class="du-input" id="btAlasan" maxlength="200" placeholder="Salah input"></div>'
+    + '<button class="du-btn du-btn--danger du-btn--block" id="btnBatalTagih">Batalkan tagihan</button>');
+}
+function kirimBatalTagihan() {
+  var alasan = ($('#btAlasan').value || '').trim();
+  if (alasan.length < 3) { duToast('Isi alasannya, minimal 3 huruf', true); return; }
+  var piutang = TAGIH_JENIS === 'piutang';
+  var body = { p_biz: USAHA.business_id, p_reason: alasan };
+  if (piutang) body.p_recv = TAGIH_ID; else body.p_pay = TAGIH_ID;
+  var b = $('#btnBatalTagih');
+  b.disabled = true;
+  diam(DUAuth.rpc(piutang ? 'du_recv_cancel' : 'du_pay_cancel', body).then(function (h) {
+    if (h.status === 'ada-pembayaran') {
+      duToast('Masih ada ' + h.jumlah + ' pembayaran aktif. Batalkan dulu dari rincian.', true);
+      return;
+    }
+    duToast('Tagihan dibatalkan');
+    tutupSheet();
+    ke(TAGIH_JENIS);
+  })).then(function () { b.disabled = false; });
+}
+
+/* =====================================================================
+   KONTAK
+   ===================================================================== */
+$('#koCari').addEventListener('input', gambarKontak);
+function gambarKontak() {
+  var q = ($('#koCari').value || '').toLowerCase();
+  var list = KONTAK.filter(function (k) {
+    return !q || (k.name || '').toLowerCase().indexOf(q) >= 0 || (k.phone || '').indexOf(q) >= 0;
+  });
+  var JENIS_KON = { customer: 'Pelanggan', supplier: 'Pemasok', other: 'Lainnya' };
+  $('#koBody').innerHTML = list.length ? list.map(function (k) {
+    return '<tr><td data-label="Nama"><b>' + duEsc(k.name) + '</b></td>'
+      + '<td data-label="Jenis" class="du-faint">' + duEsc(JENIS_KON[k.contact_type] || k.contact_type) + '</td>'
+      + '<td data-label="Telepon">' + duEsc(k.phone || '-') + '</td>'
+      + '<td class="is-num">' + (bolehKelola()
+          ? '<button class="du-link" data-kontak="' + duEsc(k.id) + '">Ubah</button>' : '') + '</td></tr>';
+  }).join('')
+    : '<tr><td>' + (q ? 'Tidak ada kontak yang cocok.' : 'Belum ada kontak.') + '</td></tr>';
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-kontak]');
+  if (b) sheetKontak(b.dataset.kontak);
+});
+
+var KONTAK_ID = null;
+function sheetKontak(id) {
+  KONTAK_ID = id || null;
+  var k = id ? KONTAK.filter(function (x) { return x.id === id; })[0] : null;
+  bukaSheet(k ? 'Ubah kontak' : 'Kontak baru',
+    '<div class="du-field"><label class="du-label" for="kNama">Nama</label>'
+    + '<input class="du-input" id="kNama" maxlength="120" value="' + duEsc((k && k.name) || '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="kJenis">Jenis</label>'
+    + '<select class="du-input" id="kJenis">'
+    + [['customer', 'Pelanggan'], ['supplier', 'Pemasok'], ['other', 'Lainnya']].map(function (x) {
+        return '<option value="' + x[0] + '"' + (k && k.contact_type === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+      }).join('') + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="kTelepon">Telepon <span class="du-faint">(opsional)</span></label>'
+    + '<input class="du-input" id="kTelepon" inputmode="tel" value="' + duEsc((k && k.phone) || '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="kCatatan">Catatan <span class="du-faint">(opsional)</span></label>'
+    + '<input class="du-input" id="kCatatan" maxlength="200" value="' + duEsc((k && k.notes) || '') + '"></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanKontak">Simpan</button>'
+    + (k ? '<button class="du-btn du-btn--ghost du-btn--block" style="margin-top:8px;color:var(--du-danger);border-color:var(--du-danger)"'
+         + ' id="btnHapusKontak">Hapus kontak</button>' : ''));
+  var h = $('#btnHapusKontak');
+  if (h) h.addEventListener('click', function () {
+    if (!confirm('Hapus kontak ini?')) return;
+    diam(DUAuth.api('du_contacts?id=eq.' + KONTAK_ID, { method: 'DELETE' }).then(function () {
+      duToast('Kontak dihapus');
+      tutupSheet();
+      return muatMaster().then(gambarKontak);
+    }));
+  });
+}
+function simpanKontak() {
+  var nama = ($('#kNama').value || '').trim();
+  if (!nama) { duToast('Isi dulu namanya', true); return; }
+  var body = {
+    name: nama, contact_type: $('#kJenis').value,
+    phone: ($('#kTelepon').value || '').trim() || null,
+    notes: ($('#kCatatan').value || '').trim() || null
+  };
+  var b = $('#btnSimpanKontak');
+  b.disabled = true;
+  var p = KONTAK_ID
+    ? DUAuth.api('du_contacts?id=eq.' + KONTAK_ID, { method: 'PATCH', body: JSON.stringify(body) })
+    : DUAuth.api('du_contacts', {
+        method: 'POST',
+        body: JSON.stringify(Object.assign({ business_id: USAHA.business_id }, body))
+      });
+  diam(p.then(function () {
+    duToast('Tersimpan');
+    tutupSheet();
+    return muatMaster().then(gambarKontak);
+  })).then(function () { b.disabled = false; });
+}
+
+/* =====================================================================
+   AKUN KAS DAN KATEGORI
+   ===================================================================== */
+function gambarAkun() {
+  $('#akBody').innerHTML = AKUN.length ? AKUN.map(function (a) {
+    return '<tr><td data-label="Nama"><b>' + duEsc(a.nama) + '</b>'
+      + (a.aktif ? '' : ' <span class="du-chip">nonaktif</span>') + '</td>'
+      + '<td data-label="Jenis" class="du-faint">' + duEsc(JENIS_AKUN[a.jenis] || a.jenis) + '</td>'
+      + '<td data-label="Saldo awal" class="is-num">' + duRupiah(a.saldo_awal) + '</td>'
+      + '<td data-label="Saldo" class="is-num"><b class="cb-nom">' + duRupiah(a.saldo) + '</b>'
+      + (bolehKelola() ? ' <button class="du-link" data-akun="' + duEsc(a.account_id) + '">Ubah</button>' : '')
+      + '</td></tr>';
+  }).join('')
+    : '<tr><td>Belum ada akun kas.</td></tr>';
+
+  $('#katBody').innerHTML = KAT.length ? KAT.map(function (c) {
+    return '<tr><td data-label="Nama"><b>' + duEsc(c.name) + '</b>'
+      + (c.is_active ? '' : ' <span class="du-chip">nonaktif</span>') + '</td>'
+      + '<td data-label="Jenis" class="du-faint">' + (c.category_type === 'income' ? 'Pemasukan' : 'Pengeluaran') + '</td>'
+      + '<td data-label="Masuk laporan">' + duEsc(GRUP[c.pl_group] || c.pl_group)
+      + (bolehKelola() ? ' <button class="du-link" data-kat="' + duEsc(c.id) + '">Ubah</button>' : '')
+      + '</td></tr>';
+  }).join('')
+    : '<tr><td>Belum ada kategori.</td></tr>';
+  ikon();
+}
+$('#akBaru').addEventListener('click', function () { sheetAkun(null); });
+$('#katBaru').addEventListener('click', function () { sheetKat(null); });
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-akun]');
+  if (a) { sheetAkun(a.dataset.akun); return; }
+  var c = e.target.closest('[data-kat]');
+  if (c) { sheetKat(c.dataset.kat); return; }
+});
+
+var AKUN_ID = null;
+function sheetAkun(id) {
+  AKUN_ID = id || null;
+  var a = id ? AKUN.filter(function (x) { return x.account_id === id; })[0] : null;
+  bukaSheet(a ? 'Ubah akun kas' : 'Akun kas baru',
+    '<div class="du-field"><label class="du-label" for="aNama">Nama</label>'
+    + '<input class="du-input" id="aNama" maxlength="80" placeholder="Kas Tunai" value="' + duEsc((a && a.nama) || '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="aJenis">Jenis</label>'
+    + '<select class="du-input" id="aJenis">'
+    + [['cash', 'Kas tunai'], ['bank', 'Bank'], ['ewallet', 'E-wallet'], ['other', 'Lainnya']].map(function (x) {
+        return '<option value="' + x[0] + '"' + (a && a.jenis === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+      }).join('') + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="aSaldo">Saldo awal</label>'
+    + '<input class="du-input" id="aSaldo" inputmode="numeric" data-uang value="'
+    + (a ? (+a.saldo_awal).toLocaleString('id-ID') : '0') + '">'
+    + '<span class="du-hint">Uang yang sudah ada di akun ini sebelum Anda mulai mencatat di sini.</span></div>'
+    + (a ? '<div class="du-field"><span class="du-label">Status</span>'
+         + '<div class="du-seg du-seg--block" id="aAktif">'
+         + '<button type="button" data-aktif="1"' + (a.aktif ? ' class="is-active"' : '') + '>Aktif</button>'
+         + '<button type="button" data-aktif="0"' + (a.aktif ? '' : ' class="is-active"') + '>Nonaktif</button></div>'
+         + '<span class="du-hint">Akun nonaktif tidak muncul saat mencatat, tetapi riwayat dan saldonya tetap utuh. '
+         + 'Akun yang sudah pernah dipakai tidak bisa dihapus — itu memang disengaja.</span></div>' : '')
+    + '<button class="du-btn du-btn--block" id="btnSimpanAkun">Simpan</button>');
+}
+$('#sheetIsi').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-aktif]');
+  if (!b) return;
+  $$('#aAktif button, #cAktif button').forEach(function (x) {
+    if (x.parentNode === b.parentNode) x.classList.toggle('is-active', x === b);
+  });
+});
+function simpanAkun() {
+  var nama = ($('#aNama').value || '').trim();
+  if (!nama) { duToast('Isi dulu namanya', true); return; }
+  var body = {
+    name: nama, account_type: $('#aJenis').value, opening_balance: bacaUang('#aSaldo')
+  };
+  if ($('#aAktif')) body.is_active = (($('#aAktif .is-active') || {}).dataset || {}).aktif === '1';
+  var b = $('#btnSimpanAkun');
+  b.disabled = true;
+  var p = AKUN_ID
+    ? DUAuth.api('du_cash_accounts?id=eq.' + AKUN_ID, { method: 'PATCH', body: JSON.stringify(body) })
+    : DUAuth.api('du_cash_accounts', {
+        method: 'POST', body: JSON.stringify(Object.assign({ business_id: USAHA.business_id }, body))
+      });
+  diam(p.then(function () {
+    duToast('Tersimpan');
+    tutupSheet();
+    return muatMaster().then(gambarAkun);
+  })).then(function () { b.disabled = false; });
+}
+
+var KAT_ID = null;
+function sheetKat(id) {
+  KAT_ID = id || null;
+  var c = id ? KAT.filter(function (x) { return x.id === id; })[0] : null;
+  var grupUntuk = function (tipe) {
+    return tipe === 'income'
+      ? [['revenue', 'Pendapatan'], ['other_income', 'Penerimaan lain (bukan pendapatan)']]
+      : [['cogs', 'HPP / pembelian barang'], ['expense', 'Beban operasional'],
+         ['other_expense', 'Pengeluaran lain (bukan beban)']];
+  };
+  var tipe = c ? c.category_type : 'expense';
+  bukaSheet(c ? 'Ubah kategori' : 'Kategori baru',
+    '<div class="du-field"><label class="du-label" for="cNama">Nama</label>'
+    + '<input class="du-input" id="cNama" maxlength="80" value="' + duEsc((c && c.name) || '') + '"></div>'
+    + '<div class="du-field"><span class="du-label">Jenis</span>'
+    + '<div class="du-seg du-seg--block" id="cTipe">'
+    + '<button type="button" data-ctipe="expense"' + (tipe === 'expense' ? ' class="is-active"' : '') + '>Pengeluaran</button>'
+    + '<button type="button" data-ctipe="income"' + (tipe === 'income' ? ' class="is-active"' : '') + '>Pemasukan</button>'
+    + '</div>' + (c ? '<span class="du-hint">Jenis kategori yang sudah dipakai sebaiknya tidak diubah: '
+                     + 'transaksi lama akan berpindah sisi di laporan.</span>' : '') + '</div>'
+    + '<div class="du-field"><label class="du-label" for="cGrup">Masuk laporan sebagai</label>'
+    + '<select class="du-input" id="cGrup">' + grupUntuk(tipe).map(function (g) {
+        return '<option value="' + g[0] + '"' + (c && c.pl_group === g[0] ? ' selected' : '') + '>' + g[1] + '</option>';
+      }).join('') + '</select>'
+    + '<span class="du-hint">"Bukan pendapatan" dan "bukan beban" tidak masuk hitungan laba. '
+    + 'Pakai itu untuk modal masuk, prive, dan pokok pinjaman.</span></div>'
+    + (c ? '<div class="du-field"><span class="du-label">Status</span>'
+         + '<div class="du-seg du-seg--block" id="cAktif">'
+         + '<button type="button" data-aktif="1"' + (c.is_active ? ' class="is-active"' : '') + '>Aktif</button>'
+         + '<button type="button" data-aktif="0"' + (c.is_active ? '' : ' class="is-active"') + '>Nonaktif</button></div></div>' : '')
+    + '<button class="du-btn du-btn--block" id="btnSimpanKat">Simpan</button>');
+
+  $('#cTipe').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ctipe]');
+    if (!b) return;
+    $$('#cTipe button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+    $('#cGrup').innerHTML = grupUntuk(b.dataset.ctipe).map(function (g) {
+      return '<option value="' + g[0] + '">' + g[1] + '</option>';
+    }).join('');
+  });
+}
+function simpanKat() {
+  var nama = ($('#cNama').value || '').trim();
+  if (!nama) { duToast('Isi dulu namanya', true); return; }
+  var body = {
+    name: nama,
+    category_type: (($('#cTipe .is-active') || {}).dataset || {}).ctipe,
+    pl_group: $('#cGrup').value
+  };
+  if ($('#cAktif')) body.is_active = (($('#cAktif .is-active') || {}).dataset || {}).aktif === '1';
+  var b = $('#btnSimpanKat');
+  b.disabled = true;
+  var p = KAT_ID
+    ? DUAuth.api('du_fin_categories?id=eq.' + KAT_ID, { method: 'PATCH', body: JSON.stringify(body) })
+    : DUAuth.api('du_fin_categories', {
+        method: 'POST', body: JSON.stringify(Object.assign({ business_id: USAHA.business_id }, body))
+      });
+  diam(p.then(function () {
+    duToast('Tersimpan');
+    tutupSheet();
+    return muatMaster().then(gambarAkun);
+  })).then(function () { b.disabled = false; });
+}
+
+/* =====================================================================
+   LAPORAN
+   ===================================================================== */
+async function muatLaporan() {
+  LAPOR = await DUAuth.rpc('du_biz_report', {
+    p_biz: USAHA.business_id, p_from: PERIODE.dari, p_to: PERIODE.sampai
+  });
+  var lr = LAPOR.laba_rugi;
+
+  var baris = function (label, nilai, kls) {
+    return '<div class="cb-lr ' + (kls || '') + '"><span>' + label + '</span>'
+      + '<span class="cb-nom">' + duRupiah(nilai) + '</span></div>';
+  };
+  $('#lpLR').innerHTML =
+      baris('Pendapatan', lr.pendapatan)
+    + baris('HPP / pembelian barang', lr.hpp, 'cb-lr--sisip')
+    + baris('Laba kotor', lr.laba_kotor, 'cb-lr--jumlah')
+    + baris('Beban operasional', lr.beban, 'cb-lr--sisip')
+    + baris('Laba bersih (estimasi)', lr.laba_bersih, 'cb-lr--jumlah')
+    + '<p class="du-eyebrow" style="margin-top:16px">Di luar hitungan laba</p>'
+    + baris('Penerimaan lain (modal, pinjaman)', lr.penerimaan_lain)
+    + baris('Pengeluaran lain (prive, pokok pinjaman)', lr.pengeluaran_lain);
+
+  $('#lpArus').innerHTML =
+      baris('Uang masuk', LAPOR.masuk)
+    + baris('Uang keluar', LAPOR.keluar)
+    + baris('Selisih kas', LAPOR.selisih, 'cb-lr--jumlah')
+    + '<p class="du-hint" style="margin-top:10px">Transfer antar akun tidak dihitung di sini: '
+    + 'ia memindahkan uang, bukan menambah atau mengurangi kas usaha.</p>';
+
+  var barisKat = function (list) {
+    return list.length ? list.map(function (k) {
+      return '<tr><td data-label="Kategori"><b>' + duEsc(k.nama) + '</b></td>'
+        + '<td data-label="Masuk laporan" class="du-faint">' + duEsc(GRUP[k.grup] || k.grup) + '</td>'
+        + '<td data-label="Jumlah" class="is-num"><b class="cb-nom">' + duRupiah(k.jumlah) + '</b>'
+        + '<span class="du-faint du-small"> · ' + duAngka(k.n) + 'x</span></td></tr>';
+    }).join('') : '<tr><td>Tidak ada di periode ini.</td></tr>';
+  };
+  $('#lpKatIn').innerHTML = barisKat(LAPOR.kategori_masuk || []);
+  $('#lpKatOut').innerHTML = barisKat(LAPOR.kategori_keluar || []);
+
+  $('#lpAkun').innerHTML = (LAPOR.akun || []).length ? LAPOR.akun.map(function (a) {
+    return '<tr><td data-label="Akun"><b>' + duEsc(a.nama) + '</b>'
+      + ((+a.transfer_masuk || +a.transfer_keluar)
+          ? '<span class="du-faint du-small" style="display:block">transfer +' + duRupiah(a.transfer_masuk)
+            + ' / −' + duRupiah(a.transfer_keluar) + '</span>' : '')
+      + '</td>'
+      + '<td data-label="Masuk" class="is-num"><span class="cb-nom cb-nom--in">' + duRupiah(a.masuk) + '</span></td>'
+      + '<td data-label="Keluar" class="is-num"><span class="cb-nom cb-nom--out">' + duRupiah(a.keluar) + '</span></td></tr>';
+  }).join('') : '<tr><td>Tidak ada mutasi di periode ini.</td></tr>';
+}
+
+/* ---------- ekspor CSV ---------- */
+/* Pemisahnya titik koma dan BOM-nya disertakan, karena Excel berbahasa
+   Indonesia memakai titik koma sebagai pemisah daftar dan tanpa BOM ia membaca
+   UTF-8 sebagai Windows-1252 — nama dengan karakter non-ASCII berubah jadi
+   sampah tanpa ada yang tahu sebabnya. */
+function unduhCSV(namaBerkas, baris) {
+  var isi = '﻿' + baris.map(function (r) {
+    return r.map(function (sel) {
+      var s = String(sel == null ? '' : sel);
+      return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(';');
+  }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([isi], { type: 'text/csv;charset=utf-8' }));
+  a.download = namaBerkas;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function namaBerkas(bagian) {
+  return ['cuanbuku', bagian, PERIODE.dari, 'sd', PERIODE.sampai].join('-') + '.csv';
+}
+
+$('#trEkspor').addEventListener('click', function () {
+  if (!TRX.length) { duToast('Tidak ada yang bisa diekspor', true); return; }
+  var baris = [['Tanggal', 'Jenis', 'Akun', 'Akun tujuan', 'Kategori', 'Masuk laporan',
+                'Pihak', 'Catatan', 'Masuk', 'Keluar', 'Status']];
+  TRX.forEach(function (t) {
+    var a = arahUang(t.jenis);
+    baris.push([t.tanggal, JENIS_TRX[t.jenis] || t.jenis, t.akun || '', t.akun_tujuan || '',
+      t.kategori || '', GRUP[t.grup] || '', t.kontak || '', t.catatan || '',
+      a > 0 && t.status === 'active' ? t.nominal : '',
+      a < 0 && t.status === 'active' ? t.nominal : '',
+      t.status === 'voided' ? 'Dibatalkan' : 'Aktif']);
+  });
+  unduhCSV(namaBerkas('transaksi'), baris);
+});
+
+$('#lpEkspor').addEventListener('click', function () {
+  if (!LAPOR) { duToast('Buka dulu laporannya', true); return; }
+  var lr = LAPOR.laba_rugi;
+  var baris = [
+    ['CuanBuku — laporan', USAHA.nama],
+    ['Periode', PERIODE.dari + ' s.d. ' + PERIODE.sampai],
+    [],
+    ['ARUS KAS'],
+    ['Uang masuk', LAPOR.masuk], ['Uang keluar', LAPOR.keluar], ['Selisih kas', LAPOR.selisih],
+    [],
+    ['LABA-RUGI SEDERHANA (estimasi, bukan laporan resmi)'],
+    ['Pendapatan', lr.pendapatan], ['HPP / pembelian', lr.hpp], ['Laba kotor', lr.laba_kotor],
+    ['Beban operasional', lr.beban], ['Laba bersih', lr.laba_bersih],
+    ['Penerimaan lain', lr.penerimaan_lain], ['Pengeluaran lain', lr.pengeluaran_lain],
+    [],
+    ['PEMASUKAN PER KATEGORI'], ['Kategori', 'Masuk laporan', 'Jumlah', 'Jumlah transaksi']
+  ];
+  (LAPOR.kategori_masuk || []).forEach(function (k) { baris.push([k.nama, GRUP[k.grup] || k.grup, k.jumlah, k.n]); });
+  baris.push([], ['PENGELUARAN PER KATEGORI'], ['Kategori', 'Masuk laporan', 'Jumlah', 'Jumlah transaksi']);
+  (LAPOR.kategori_keluar || []).forEach(function (k) { baris.push([k.nama, GRUP[k.grup] || k.grup, k.jumlah, k.n]); });
+  baris.push([], ['ARUS KAS PER AKUN'], ['Akun', 'Masuk', 'Keluar', 'Transfer masuk', 'Transfer keluar']);
+  (LAPOR.akun || []).forEach(function (a) {
+    baris.push([a.nama, a.masuk, a.keluar, a.transfer_masuk, a.transfer_keluar]);
+  });
+  unduhCSV(namaBerkas('laporan'), baris);
+});
+
+/* ---------- cetak / PDF ---------- */
+$('#lpCetak').addEventListener('click', function () {
+  if (!LAPOR) { duToast('Buka dulu laporannya', true); return; }
+  var lr = LAPOR.laba_rugi;
+  var tbl = function (judul, kepala, isi) {
+    return '<h2>' + judul + '</h2><table><thead><tr>'
+      + kepala.map(function (k, i) { return '<th' + (i ? ' class="num"' : '') + '>' + k + '</th>'; }).join('')
+      + '</tr></thead><tbody>' + (isi || '<tr><td>Tidak ada data.</td></tr>') + '</tbody></table>';
+  };
+  var brs = function (label, nilai, tebal) {
+    return '<tr><td' + (tebal ? ' style="font-weight:700"' : '') + '>' + label + '</td>'
+      + '<td class="num"' + (tebal ? ' style="font-weight:700"' : '') + '>' + duRupiah(nilai) + '</td></tr>';
+  };
+  $('#cetakArea').innerHTML = '<div class="cb-cetak">'
+    + '<h1>' + duEsc(USAHA.nama) + '</h1>'
+    + '<p>Laporan keuangan · ' + duEsc(PERIODE.dari) + ' s.d. ' + duEsc(PERIODE.sampai)
+    + ' · dicetak ' + duEsc(isoHariIni()) + '</p>'
+    + tbl('Arus kas', ['Keterangan', 'Jumlah'],
+        brs('Uang masuk', LAPOR.masuk) + brs('Uang keluar', LAPOR.keluar) + brs('Selisih kas', LAPOR.selisih, true))
+    + tbl('Laba-rugi sederhana', ['Keterangan', 'Jumlah'],
+        brs('Pendapatan', lr.pendapatan) + brs('HPP / pembelian barang', lr.hpp)
+        + brs('Laba kotor', lr.laba_kotor, true) + brs('Beban operasional', lr.beban)
+        + brs('Laba bersih (estimasi)', lr.laba_bersih, true)
+        + brs('Penerimaan lain (di luar laba)', lr.penerimaan_lain)
+        + brs('Pengeluaran lain (di luar laba)', lr.pengeluaran_lain))
+    + tbl('Pemasukan per kategori', ['Kategori', 'Jumlah'],
+        (LAPOR.kategori_masuk || []).map(function (k) { return brs(duEsc(k.nama), k.jumlah); }).join(''))
+    + tbl('Pengeluaran per kategori', ['Kategori', 'Jumlah'],
+        (LAPOR.kategori_keluar || []).map(function (k) { return brs(duEsc(k.nama), k.jumlah); }).join(''))
+    + tbl('Arus kas per akun', ['Akun', 'Masuk', 'Keluar'],
+        (LAPOR.akun || []).map(function (a) {
+          return '<tr><td>' + duEsc(a.nama) + '</td><td class="num">' + duRupiah(a.masuk)
+            + '</td><td class="num">' + duRupiah(a.keluar) + '</td></tr>';
+        }).join(''))
+    + '<p style="margin-top:18px;font-size:10px">Angka di atas adalah estimasi berdasarkan data yang '
+    + 'dicatat pengguna. Ini bukan laporan akuntansi resmi dan bukan laporan pajak.</p>'
+    + '</div>';
+  window.print();
+});
+
+/* =====================================================================
+   PENGATURAN
+   ===================================================================== */
+async function muatPengaturan() {
+  if (!bolehKelola()) return;
+  var list = await DUAuth.rpc('du_biz_member_list', { p_biz: USAHA.business_id });
+  var PERAN = { owner: 'Pemilik', admin: 'Admin usaha', staff: 'Staf pencatat' };
+  $('#agBody').innerHTML = list.map(function (m) {
+    return '<tr><td data-label="Email"><b>' + duEsc(m.email) + '</b>'
+      + (m.saya ? ' <span class="du-chip">Anda</span>' : '') + '</td>'
+      + '<td data-label="Peran">' + duEsc(PERAN[m.peran] || m.peran) + '</td>'
+      + '<td class="is-num">' + (bolehMilik() && m.peran !== 'owner'
+          ? '<button class="du-link" data-keluarkan="' + duEsc(m.email) + '" style="color:var(--du-danger)">Keluarkan</button>'
+          : '') + '</td></tr>';
+  }).join('');
+}
+$('#agBaru').addEventListener('click', function () {
+  bukaSheet('Tambah anggota',
+    '<p class="du-muted du-small">Orangnya harus sudah punya akun CuanBuku. Minta ia mendaftar lebih '
+    + 'dulu dengan emailnya sendiri, lalu masukkan email itu di sini.</p>'
+    + '<div class="du-field" style="margin-top:12px"><label class="du-label" for="agEmail">Email</label>'
+    + '<input class="du-input" id="agEmail" type="email"></div>'
+    + '<div class="du-field"><label class="du-label" for="agPeran">Peran</label>'
+    + '<select class="du-input" id="agPeran">'
+    + '<option value="staff">Staf pencatat — mencatat transaksi saja</option>'
+    + '<option value="admin">Admin usaha — juga kelola kategori, tagihan, laporan</option>'
+    + '</select></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanAnggota">Tambahkan</button>');
+});
+function simpanAnggota() {
+  var email = ($('#agEmail').value || '').trim();
+  if (!email) { duToast('Isi dulu emailnya', true); return; }
+  var b = $('#btnSimpanAnggota');
+  b.disabled = true;
+  diam(DUAuth.rpc('du_biz_member_add', {
+    p_biz: USAHA.business_id, p_email: email, p_role: $('#agPeran').value
+  }).then(function (h) {
+    if (!h.ok && h.status === 'belum-daftar') {
+      duToast(h.mirip
+        ? 'Email itu belum terdaftar. Yang terdaftar: ' + h.mirip
+        : 'Email itu belum terdaftar. Minta ia mendaftar dulu.', true);
+      return;
+    }
+    duToast('Anggota ditambahkan');
+    tutupSheet();
+    return muatPengaturan();
+  })).then(function () { b.disabled = false; });
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-keluarkan]');
+  if (!b) return;
+  if (!confirm('Keluarkan ' + b.dataset.keluarkan + ' dari usaha ini?')) return;
+  diam(DUAuth.rpc('du_biz_member_remove', {
+    p_biz: USAHA.business_id, p_email: b.dataset.keluarkan
+  }).then(function () {
+    duToast('Anggota dikeluarkan');
+    return muatPengaturan();
+  }));
+});
+
+$('#stSimpan').addEventListener('click', function () {
+  var b = this;
+  b.disabled = true;
+  diam(DUAuth.api('du_businesses?id=eq.' + USAHA.business_id, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      name: ($('#stNama').value || '').trim(),
+      business_type: $('#stJenis').value,
+      phone: ($('#stTelepon').value || '').trim() || null,
+      address: ($('#stAlamat').value || '').trim() || null,
+      updated_at: new Date().toISOString()
+    })
+  }).then(function () {
+    duToast('Profil usaha tersimpan');
+    USAHA.nama = ($('#stNama').value || '').trim();
+    USAHA.jenis = $('#stJenis').value;
+    USAHA.phone = ($('#stTelepon').value || '').trim();
+    USAHA.address = ($('#stAlamat').value || '').trim();
+    USAHAS = USAHAS.map(function (u) { return u.business_id === USAHA.business_id ? USAHA : u; });
+    ke('pengaturan');
+  })).then(function () { b.disabled = false; });
+});
+
+/* =====================================================================
+   JALAN
+   ===================================================================== */
+ikon();
+periodeBawaan();
+diam(mulai());
+</script>
+</body>
+</html>

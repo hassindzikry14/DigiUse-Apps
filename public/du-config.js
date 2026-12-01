@@ -20,7 +20,8 @@ window.DU = {
   /* Daftar produk brand ini. Harus sama dengan CHECK constraint
      du_entitlements.product dan du_pending_access.product di supabase\akses.sql. */
   PRODUK: {
-    cuankasir: { nama: 'CuanKasir', jalur: '/cuankasir/', ket: 'Kasir warung & koperasi' }
+    cuankasir: { nama: 'CuanKasir', jalur: '/cuankasir/', ket: 'Kasir warung & koperasi' },
+    cuanbuku:  { nama: 'CuanBuku',  jalur: '/cuanbuku/',  ket: 'Pembukuan usaha kecil' }
   }
 };
 

@@ -272,6 +272,7 @@ function gambarAkun(rows) {
       + '<td>' + duEsc(r.email)
         + (r.admin ? ' <span class="du-badge du-badge--info">Admin</span>' : '')
         + (r.toko ? ' <span class="du-chip">' + duAngka(r.toko) + ' toko</span>' : '')
+        + (r.usaha ? ' <span class="du-chip">' + duAngka(r.usaha) + ' usaha</span>' : '')
       + '</td>'
       + sel
       + '<td data-label="Daftar">' + duTanggal(r.daftar, { day: 'numeric', month: 'short', year: '2-digit' }) + '</td>'
@@ -368,19 +369,21 @@ async function hapusAkun(email) {
   var a = DAFTAR.filter(function (r) {
     return String(r.email).toLowerCase() === String(email).toLowerCase(); })[0] || {};
   var isi = [];
-  if (a.toko) isi.push(duAngka(a.toko) + ' toko yang ia miliki');
-  if (a.trx)  isi.push(duAngka(a.trx) + ' transaksi yang ia catat');
+  if (a.toko)  isi.push(duAngka(a.toko) + ' toko CuanKasir yang ia miliki');
+  if (a.trx)   isi.push(duAngka(a.trx) + ' transaksi kasir yang ia catat');
+  if (a.usaha) isi.push(duAngka(a.usaha) + ' usaha CuanBuku yang ia miliki');
+  if (a.buku)  isi.push(duAngka(a.buku) + ' catatan pembukuan yang ia buat');
   if (a.produk && Object.keys(a.produk).length) isi.push('pembelian appnya');
 
   var rincian = 'Hapus akun ' + email + '?\n\n'
     + (isi.length ? 'Ikut hilang: ' + isi.join(', ') + '.\n' : 'Akun ini belum punya data apa pun.\n')
-    + (a.toko ? '\nPERHATIAN: tokonya TIDAK terhapus, tetapi jadi tanpa pemilik dan '
-              + 'hanya bisa diurus dari dasbor Supabase. Transaksi lamanya tetap utuh '
-              + 'tanpa nama kasir.\n' : '')
+    + ((a.toko || a.usaha) ? '\nPERHATIAN: toko dan usahanya TIDAK terhapus, tetapi jadi tanpa '
+              + 'pemilik dan hanya bisa diurus dari dasbor Supabase. Transaksi dan catatan '
+              + 'lamanya tetap utuh tanpa nama pembuatnya.\n' : '')
     + '\nTidak bisa dibatalkan.';
 
   /* Akun yang sudah terpakai menuntut emailnya DIKETIK ULANG, bukan sekadar OK. */
-  if (a.toko || a.trx) {
+  if (a.toko || a.trx || a.usaha || a.buku) {
     var ketik = prompt(rincian + '\n\nKetik emailnya untuk memastikan:');
     if (ketik === null) return;
     if (ketik.trim().toLowerCase() !== String(email).toLowerCase()) {
