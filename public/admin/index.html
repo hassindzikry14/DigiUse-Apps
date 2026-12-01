@@ -371,7 +371,7 @@ async function hapusAkun(email) {
   var isi = [];
   if (a.toko)  isi.push(duAngka(a.toko) + ' toko CuanKasir yang ia miliki');
   if (a.trx)   isi.push(duAngka(a.trx) + ' transaksi kasir yang ia catat');
-  if (a.usaha) isi.push(duAngka(a.usaha) + ' usaha CuanBuku yang ia miliki');
+  if (a.usaha) isi.push(duAngka(a.usaha) + ' usaha KasBuku yang ia miliki');
   if (a.buku)  isi.push(duAngka(a.buku) + ' catatan pembukuan yang ia buat');
   if (a.produk && Object.keys(a.produk).length) isi.push('pembelian appnya');
 

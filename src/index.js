@@ -31,6 +31,21 @@ export default {
       });
     }
 
+    // KasBuku sempat bernama CuanBuku selama beberapa jam pada 1 Des 2026.
+    // Alamat lamanya dialihkan supaya tautan yang sudah terlanjur dibagikan
+    // (dan pintasan layar utama yang sudah terlanjur dibuat) tidak berakhir di
+    // 404 yang tidak menjelaskan apa-apa.
+    //
+    // 302, bukan 301, dengan sengaja: peramban menyimpan 301 nyaris selamanya,
+    // dan alihan permanen yang salah hanya bisa diperbaiki dengan menyuruh
+    // setiap orang mengosongkan cache-nya. Baris ini boleh dibuang setelah
+    // beberapa bulan — tidak ada pembeli yang pernah memakai alamat lamanya.
+    if (pathname === '/cuanbuku' || pathname.startsWith('/cuanbuku/')) {
+      const tujuan = new URL(request.url);
+      tujuan.pathname = '/kasbuku' + pathname.slice('/cuanbuku'.length);
+      return Response.redirect(tujuan.toString(), 302);
+    }
+
     // sisanya: serahkan kembali ke lapisan berkas statis (hasilnya 404 bila tidak ada)
     return env.ASSETS.fetch(request);
   },

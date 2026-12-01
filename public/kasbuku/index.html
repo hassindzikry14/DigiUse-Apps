@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CuanBuku</title>
+<title>KasBuku</title>
 <meta name="description" content="Pembukuan sederhana untuk usaha kecil: catat uang masuk dan keluar, pantau piutang dan utang, baca laba-rugi.">
 <meta name="theme-color" content="#113A28">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/digiuse-ui.css">
 <style>
 /* =====================================================================
-   PALET CuanBuku — hijau tua.
+   PALET KasBuku — hijau tua.
    Design system DigiUse melarang menimpa token per app, dan larangan itu
    benar: variasi warna per app membuat merek berhenti terasa satu keluarga.
    App ini mengecualikannya atas permintaan pemilik produk, dan caranya
@@ -44,19 +44,19 @@
 [data-theme="dark"] .du-toast{color:#0A2318}
 
 /* =====================================================================
-   Gaya khusus CuanBuku. Prefix cb- supaya tidak pernah bertabrakan dengan
+   Gaya khusus KasBuku. Prefix kb- supaya tidak pernah bertabrakan dengan
    komponen du-, dan semuanya dibangun dari token DigiUse.
    ===================================================================== */
-.cb-gate{position:absolute; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:var(--du-bg); overflow-y:auto}
-.cb-gate__box{width:min(400px,100%)}
-.cb-msg{display:none; padding:10px 12px; border-radius:var(--du-r-sm); font-size:12.5px; font-weight:600; margin-bottom:12px; line-height:1.45}
-.cb-msg.is-err{display:block; background:var(--du-danger-soft); color:var(--du-danger)}
-.cb-msg.is-ok{display:block; background:var(--du-success-soft); color:var(--du-success)}
-.cb-msg.is-info{display:block; background:var(--du-primary-soft); color:var(--du-primary)}
+.kb-gate{position:absolute; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:var(--du-bg); overflow-y:auto}
+.kb-gate__box{width:min(400px,100%)}
+.kb-msg{display:none; padding:10px 12px; border-radius:var(--du-r-sm); font-size:12.5px; font-weight:600; margin-bottom:12px; line-height:1.45}
+.kb-msg.is-err{display:block; background:var(--du-danger-soft); color:var(--du-danger)}
+.kb-msg.is-ok{display:block; background:var(--du-success-soft); color:var(--du-success)}
+.kb-msg.is-info{display:block; background:var(--du-primary-soft); color:var(--du-primary)}
 #app{display:none; height:100%}
 #app.on{display:block}
-.cb-view{display:none}
-.cb-view.on{display:block}
+.kb-view{display:none}
+.kb-view.on{display:block}
 
 /* Logo DigiUse tidak muncul di dalam app — DigiUse merek induknya, bukan nama
    app ini (lihat README, bagian "Logo dan nama di dalam app"). Tanpa logo, blok
@@ -98,33 +98,33 @@
    plus/minus yang membawa warnanya sendiri. Warna TIDAK pernah menjadi
    satu-satunya penanda arah uang — tandanya ikut tertulis, karena 1 dari 12
    lelaki tidak bisa membedakan merah dari hijau. */
-.cb-nom{font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap}
-.cb-nom--in{color:var(--du-success)}
-.cb-nom--out{color:var(--du-danger)}
-.cb-nom--netral{color:var(--du-text-2)}
+.kb-nom{font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap}
+.kb-nom--in{color:var(--du-success)}
+.kb-nom--out{color:var(--du-danger)}
+.kb-nom--netral{color:var(--du-text-2)}
 
-.cb-rowbtn{border:0; background:none; width:100%; font-family:inherit; cursor:pointer; text-align:left; color:inherit; padding:0}
-.cb-rowbtn:hover{background:var(--du-surface-2)}
+.kb-rowbtn{border:0; background:none; width:100%; font-family:inherit; cursor:pointer; text-align:left; color:inherit; padding:0}
+.kb-rowbtn:hover{background:var(--du-surface-2)}
 
 /* Baris laporan: label kiri, nominal kanan, pemisah untuk baris jumlah. */
-.cb-lr{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 0; font-size:13.5px}
-.cb-lr + .cb-lr{border-top:1px solid var(--du-border)}
-.cb-lr--jumlah{font-weight:800; border-top:1.5px solid var(--du-border-strong) !important; margin-top:2px}
-.cb-lr--sisip{padding-left:12px; color:var(--du-text-2)}
+.kb-lr{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 0; font-size:13.5px}
+.kb-lr + .kb-lr{border-top:1px solid var(--du-border)}
+.kb-lr--jumlah{font-weight:800; border-top:1.5px solid var(--du-border-strong) !important; margin-top:2px}
+.kb-lr--sisip{padding-left:12px; color:var(--du-text-2)}
 
-.cb-bars{display:flex; align-items:flex-end; gap:3px; height:90px; margin-top:12px}
-.cb-bars > div{flex:1; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; height:100%; min-width:0}
-.cb-bars i{display:block; width:100%; border-radius:3px 3px 0 0}
-.cb-bars i.cb-b-in{background:var(--du-success)}
-.cb-bars i.cb-b-out{background:var(--du-danger); border-radius:0 0 3px 3px}
-.cb-legend{display:flex; gap:12px; margin-top:10px; font-size:11.5px; color:var(--du-text-2)}
-.cb-legend b{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px}
+.kb-bars{display:flex; align-items:flex-end; gap:3px; height:90px; margin-top:12px}
+.kb-bars > div{flex:1; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; height:100%; min-width:0}
+.kb-bars i{display:block; width:100%; border-radius:3px 3px 0 0}
+.kb-bars i.kb-b-in{background:var(--du-success)}
+.kb-bars i.kb-b-out{background:var(--du-danger); border-radius:0 0 3px 3px}
+.kb-legend{display:flex; gap:12px; margin-top:10px; font-size:11.5px; color:var(--du-text-2)}
+.kb-legend b{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px}
 
-.cb-pil{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; margin-bottom:12px}
-.cb-pil::-webkit-scrollbar{display:none}
+.kb-pil{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; margin-bottom:12px}
+.kb-pil::-webkit-scrollbar{display:none}
 
-.cb-lampiran{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
-.cb-lampiran a{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--du-border);
+.kb-lampiran{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+.kb-lampiran a{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--du-border);
   border-radius:var(--du-r-xs); font-size:12px; font-weight:600; text-decoration:none; color:var(--du-text); background:var(--du-surface-2)}
 
 /* Saat mencetak, hanya area cetak yang tampil. Tanpa aturan ini, yang keluar
@@ -134,12 +134,12 @@
 @media print{
   body > *:not(#cetakArea){display:none !important}
   #cetakArea{display:block !important; position:static !important; padding:0}
-  .cb-cetak{font-family:var(--du-font); color:#000; font-size:11.5px}
-  .cb-cetak h1{font-size:17px; margin:0 0 2px}
-  .cb-cetak h2{font-size:13px; margin:16px 0 6px; border-bottom:1px solid #999; padding-bottom:3px}
-  .cb-cetak table{width:100%; border-collapse:collapse; font-size:11px}
-  .cb-cetak td,.cb-cetak th{padding:3px 0; text-align:left; border-bottom:1px solid #ddd}
-  .cb-cetak .num{text-align:right; font-variant-numeric:tabular-nums}
+  .kb-cetak{font-family:var(--du-font); color:#000; font-size:11.5px}
+  .kb-cetak h1{font-size:17px; margin:0 0 2px}
+  .kb-cetak h2{font-size:13px; margin:16px 0 6px; border-bottom:1px solid #999; padding-bottom:3px}
+  .kb-cetak table{width:100%; border-collapse:collapse; font-size:11px}
+  .kb-cetak td,.kb-cetak th{padding:3px 0; text-align:left; border-bottom:1px solid #ddd}
+  .kb-cetak .num{text-align:right; font-variant-numeric:tabular-nums}
 }
 #cetakArea{display:none}
 </style>
@@ -149,17 +149,17 @@
 <div class="du-root">
 
   <!-- ============ GERBANG MASUK / DAFTAR ============ -->
-  <div class="cb-gate" id="gate">
-    <div class="cb-gate__box">
+  <div class="kb-gate" id="gate">
+    <div class="kb-gate__box">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;font-weight:800;font-size:17px;letter-spacing:-.025em">
-        <span>CuanBuku</span>
+        <span>KasBuku</span>
       </div>
       <div class="du-card">
         <div class="du-seg du-seg--block" style="margin-bottom:14px">
           <button id="tabMasuk" class="is-active">Masuk</button>
           <button id="tabDaftar">Daftar</button>
         </div>
-        <div class="cb-msg" id="gateMsg"></div>
+        <div class="kb-msg" id="gateMsg"></div>
         <form id="formGate">
           <div class="du-field">
             <label class="du-label" for="gEmail">Email</label>
@@ -181,14 +181,14 @@
   </div>
 
   <!-- ============ LAYAR TERKUNCI (belum berhak) ============ -->
-  <div class="cb-gate" id="lock" style="display:none">
-    <div class="cb-gate__box">
+  <div class="kb-gate" id="lock" style="display:none">
+    <div class="kb-gate__box">
       <div class="du-card">
         <div class="du-empty__art" style="margin-bottom:12px"><i data-lucide="lock" class="du-icon"></i></div>
         <h1 class="du-h2" style="margin:0 0 8px">Akses belum aktif</h1>
         <p class="du-muted du-small" style="margin:0 0 4px">Akun yang sedang dipakai:</p>
         <p style="font-weight:700;margin:0 0 14px" id="lockEmail"></p>
-        <div class="cb-msg" id="lockMsg"></div>
+        <div class="kb-msg" id="lockMsg"></div>
         <p class="du-muted du-small" style="margin:0 0 16px">
           Kalau Anda sudah membeli, kemungkinan besar Anda masuk dengan email yang
           berbeda dari yang dipakai saat membeli. Hubungi admin dan sebutkan email
@@ -201,15 +201,15 @@
   </div>
 
   <!-- ============ ONBOARDING: BUAT USAHA ============ -->
-  <div class="cb-gate" id="onboard" style="display:none">
-    <div class="cb-gate__box">
+  <div class="kb-gate" id="onboard" style="display:none">
+    <div class="kb-gate__box">
       <div class="du-card">
         <p class="du-eyebrow">Langkah terakhir</p>
         <h1 class="du-h2" style="margin:6px 0 4px">Buat usaha Anda</h1>
         <p class="du-muted du-small" style="margin:0 0 16px">
           Semua akun kas, transaksi, piutang, dan utang akan tersimpan di bawah usaha ini.
         </p>
-        <div class="cb-msg" id="obMsg"></div>
+        <div class="kb-msg" id="obMsg"></div>
         <form id="formUsaha">
           <div class="du-field">
             <label class="du-label" for="obNama">Nama usaha</label>
@@ -245,7 +245,7 @@
     <div class="du-shell">
 
       <aside class="du-side">
-        <div class="du-side__brand"><span>CuanBuku</span></div>
+        <div class="du-side__brand"><span>KasBuku</span></div>
         <p class="du-side__label">Menu</p>
         <button class="du-nav-item is-active" data-ke="beranda" aria-label="Beranda"><i data-lucide="house" class="du-icon"></i><span>Beranda</span></button>
         <button class="du-nav-item" data-ke="transaksi" aria-label="Transaksi"><i data-lucide="arrow-left-right" class="du-icon"></i><span>Transaksi</span></button>
@@ -275,7 +275,7 @@
           </div>
 
           <!-- ---------- BERANDA ---------- -->
-          <section class="cb-view on" id="v-beranda">
+          <section class="kb-view on" id="v-beranda">
             <div class="du-cols">
               <div class="du-stack">
 
@@ -339,8 +339,8 @@
                   <div class="du-section-head" style="margin:0 0 4px">
                     <h2 class="du-h3">Arus kas harian</h2>
                   </div>
-                  <div class="cb-bars" id="dbBars"></div>
-                  <div class="cb-legend">
+                  <div class="kb-bars" id="dbBars"></div>
+                  <div class="kb-legend">
                     <span><b style="background:var(--du-success)"></b>Masuk</span>
                     <span><b style="background:var(--du-danger)"></b>Keluar</span>
                   </div>
@@ -365,12 +365,12 @@
           </section>
 
           <!-- ---------- TRANSAKSI ---------- -->
-          <section class="cb-view" id="v-transaksi">
+          <section class="kb-view" id="v-transaksi">
             <div class="du-search" style="margin-bottom:10px">
               <i data-lucide="search" class="du-icon"></i>
               <input class="du-input" id="trCari" placeholder="Cari catatan, kontak, atau kategori">
             </div>
-            <div class="cb-pil">
+            <div class="kb-pil">
               <div class="du-seg" id="trJenis">
                 <button class="is-active" data-jenis="">Semua</button>
                 <button data-jenis="income">Masuk</button>
@@ -390,8 +390,8 @@
           </section>
 
           <!-- ---------- PIUTANG ---------- -->
-          <section class="cb-view" id="v-piutang">
-            <div class="cb-pil">
+          <section class="kb-view" id="v-piutang">
+            <div class="kb-pil">
               <div class="du-seg" id="piFilter">
                 <button class="is-active" data-st="buka">Belum lunas</button>
                 <button data-st="paid">Lunas</button>
@@ -402,8 +402,8 @@
           </section>
 
           <!-- ---------- UTANG ---------- -->
-          <section class="cb-view" id="v-utang">
-            <div class="cb-pil">
+          <section class="kb-view" id="v-utang">
+            <div class="kb-pil">
               <div class="du-seg" id="utFilter">
                 <button class="is-active" data-st="buka">Belum lunas</button>
                 <button data-st="paid">Lunas</button>
@@ -414,7 +414,7 @@
           </section>
 
           <!-- ---------- KONTAK ---------- -->
-          <section class="cb-view" id="v-kontak">
+          <section class="kb-view" id="v-kontak">
             <div class="du-search" style="margin-bottom:12px">
               <i data-lucide="search" class="du-icon"></i>
               <input class="du-input" id="koCari" placeholder="Cari nama kontak">
@@ -428,7 +428,7 @@
           </section>
 
           <!-- ---------- AKUN & KATEGORI ---------- -->
-          <section class="cb-view" id="v-akun">
+          <section class="kb-view" id="v-akun">
             <div class="du-cols">
               <div class="du-stack">
                 <div class="du-card du-card--flush">
@@ -467,8 +467,8 @@
           </section>
 
           <!-- ---------- LAPORAN ---------- -->
-          <section class="cb-view" id="v-laporan">
-            <div class="cb-pil">
+          <section class="kb-view" id="v-laporan">
+            <div class="kb-pil">
               <button class="du-btn du-btn--ghost" id="lpEkspor"><i data-lucide="download" class="du-icon"></i>Ekspor CSV</button>
               <button class="du-btn du-btn--ghost" id="lpCetak"><i data-lucide="printer" class="du-icon"></i>Cetak / PDF</button>
             </div>
@@ -514,7 +514,7 @@
           </section>
 
           <!-- ---------- PENGATURAN ---------- -->
-          <section class="cb-view" id="v-pengaturan">
+          <section class="kb-view" id="v-pengaturan">
             <div class="du-cols">
               <div class="du-stack">
                 <div class="du-card">
@@ -567,7 +567,7 @@
                 <div class="du-card">
                   <p class="du-eyebrow">Tentang</p>
                   <p class="du-small du-muted" style="margin:8px 0 0;line-height:1.55">
-                    CuanBuku — pembukuan sederhana untuk usaha kecil. Data Anda tersimpan
+                    KasBuku — pembukuan sederhana untuk usaha kecil. Data Anda tersimpan
                     terpisah dari usaha lain, dan transaksi yang sudah memengaruhi laporan
                     tidak pernah dihapus permanen: ia dibatalkan dengan alasan dan tetap
                     tercatat di jejak audit.
@@ -613,7 +613,7 @@
 <script>
 'use strict';
 /* =====================================================================
-   CuanBuku — satu berkas, tanpa framework.
+   KasBuku — satu berkas, tanpa framework.
 
    Seluruh tulis-menulis uang lewat RPC: tidak ada satu pun kebijakan RLS yang
    mengizinkan klien menulis du_fin_transactions, du_receivables, atau
@@ -621,7 +621,7 @@
    PostgREST karena di sana tidak ada aritmetika yang bisa salah.
    ===================================================================== */
 
-var APP = 'cuanbuku';
+var APP = 'kasbuku';
 var $  = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
 var ikon = function () { try { lucide.createIcons({ attrs: { 'stroke-width': 2 } }); } catch (e) {} };
@@ -633,7 +633,7 @@ var KAMUS = {
   'tak-berhak-ubah':     'Peran Anda hanya bisa mencatat, bukan mengubah catatan lama.',
   'tak-berhak-void':     'Hanya pemilik dan admin yang bisa membatalkan transaksi.',
   'tak-berhak':          'Peran Anda tidak mengizinkan ini.',
-  'belum-berhak':        'Akun ini belum punya akses CuanBuku.',
+  'belum-berhak':        'Akun ini belum punya akses KasBuku.',
   'nominal-nol':         'Nominalnya harus lebih dari nol.',
   'jenis-tak-dikenal':   'Jenis transaksinya tidak dikenal.',
   'kategori-kosong':     'Pilih dulu kategorinya.',
@@ -715,9 +715,9 @@ function arahUang(jenis) {
 }
 function nomTag(jenis, nominal) {
   var a = arahUang(jenis);
-  var kls = a > 0 ? 'cb-nom--in' : (a < 0 ? 'cb-nom--out' : 'cb-nom--netral');
+  var kls = a > 0 ? 'kb-nom--in' : (a < 0 ? 'kb-nom--out' : 'kb-nom--netral');
   var tanda = a > 0 ? '+' : (a < 0 ? '−' : '');
-  return '<span class="cb-nom ' + kls + '">' + tanda + duRupiah(nominal) + '</span>';
+  return '<span class="kb-nom ' + kls + '">' + tanda + duRupiah(nominal) + '</span>';
 }
 var isoHariIni = function () {
   /* Tanggal menurut zona waktu usaha, bukan menurut jam peramban: pemilik yang
@@ -754,7 +754,7 @@ function akhirBulan(iso) {
 }
 function setPeriode(dari, sampai, label) {
   PERIODE = { dari: dari, sampai: sampai, label: label };
-  try { localStorage.setItem('digiuse-cuanbuku-periode', JSON.stringify(PERIODE)); } catch (e) {}
+  try { localStorage.setItem('digiuse-kasbuku-periode', JSON.stringify(PERIODE)); } catch (e) {}
 }
 function labelPeriode() {
   if (!PERIODE) return '';
@@ -793,7 +793,7 @@ document.addEventListener('input', function (e) {
 var modeGate = 'masuk';
 function pesanGate(teks, jenis) {
   var el = $('#gateMsg');
-  el.className = 'cb-msg is-' + (jenis || 'err');
+  el.className = 'kb-msg is-' + (jenis || 'err');
   el.innerHTML = teks;
 }
 /* CATATAN URUTAN: setModeGate MENYEMBUNYIKAN kotak pesan — itu memang gunanya
@@ -806,7 +806,7 @@ function setModeGate(m) {
   $('#gSandi').setAttribute('autocomplete', m === 'masuk' ? 'current-password' : 'new-password');
   $('#gHint').textContent = m === 'masuk' ? 'Minimal 6 karakter.'
     : 'Minimal 6 karakter. Pakai email yang sama dengan saat membeli.';
-  $('#gateMsg').className = 'cb-msg';
+  $('#gateMsg').className = 'kb-msg';
   $('#gateMsg').innerHTML = '';
 }
 function hanya(id) {
@@ -858,8 +858,8 @@ function kunciApp(pesan) {
   hanya('lock');
   $('#lockEmail').textContent = (DUAuth.AUTH && DUAuth.AUTH.email) || '';
   var el = $('#lockMsg');
-  if (pesan) { el.className = 'cb-msg is-info'; el.textContent = pesan; }
-  else { el.className = 'cb-msg'; el.textContent = ''; }
+  if (pesan) { el.className = 'kb-msg is-info'; el.textContent = pesan; }
+  else { el.className = 'kb-msg'; el.textContent = ''; }
 }
 $('#lockKeluar').addEventListener('click', function () { DUAuth.keluar(); });
 $('#lockPeriksa').addEventListener('click', function () { diam(mulai()); });
@@ -895,7 +895,7 @@ async function mulai() {
        jadi pesannya harus membedakan keduanya. */
     if (jawab && jawab.peran === 'anggota') {
       var m = $('#obMsg');
-      m.className = 'cb-msg is-info';
+      m.className = 'kb-msg is-info';
       m.textContent = 'Akun ini belum dimasukkan ke usaha mana pun. Minta pemilik usaha '
         + 'menambahkan email ' + (DUAuth.AUTH.email || '') + ' sebagai anggota.';
       $('#formUsaha').style.display = 'none';
@@ -904,12 +904,12 @@ async function mulai() {
   }
 
   var simpan = null;
-  try { simpan = localStorage.getItem('digiuse-cuanbuku-usaha'); } catch (e) {}
+  try { simpan = localStorage.getItem('digiuse-kasbuku-usaha'); } catch (e) {}
   USAHA = USAHAS.filter(function (u) { return u.business_id === simpan; })[0] || USAHAS[0];
-  try { localStorage.setItem('digiuse-cuanbuku-usaha', USAHA.business_id); } catch (e) {}
+  try { localStorage.setItem('digiuse-kasbuku-usaha', USAHA.business_id); } catch (e) {}
 
   try {
-    var p = JSON.parse(localStorage.getItem('digiuse-cuanbuku-periode') || 'null');
+    var p = JSON.parse(localStorage.getItem('digiuse-kasbuku-periode') || 'null');
     if (p && p.dari && p.sampai) PERIODE = p; else periodeBawaan();
   } catch (e) { periodeBawaan(); }
 
@@ -930,7 +930,7 @@ $('#formUsaha').addEventListener('submit', function (e) {
     p_address: $('#obAlamat').value
   }).then(function (h) {
     if (!h || !h.ok) throw new Error('gagal');
-    try { localStorage.setItem('digiuse-cuanbuku-usaha', h.business_id); } catch (e2) {}
+    try { localStorage.setItem('digiuse-kasbuku-usaha', h.business_id); } catch (e2) {}
     return mulai();
   })).then(function () { b.disabled = false; });
 });
@@ -1033,7 +1033,7 @@ var PAKAI_PERIODE = { beranda: 1, transaksi: 1, laporan: 1 };
 function ke(v) {
   if (!bolehKelola() && (v === 'laporan' || v === 'piutang' || v === 'utang')) v = 'beranda';
   VIEW = v;
-  $$('.cb-view').forEach(function (s) { s.classList.toggle('on', s.id === 'v-' + v); });
+  $$('.kb-view').forEach(function (s) { s.classList.toggle('on', s.id === 'v-' + v); });
   $$('.du-nav-item').forEach(function (b) { b.classList.toggle('is-active', b.dataset.ke === v); });
   $$('.du-tab').forEach(function (b) { b.classList.toggle('is-active', b.dataset.ke === v); });
   $('#hdJudul').textContent = JUDUL[v] || v;
@@ -1084,7 +1084,7 @@ $('#tabLain').addEventListener('click', function () {
        ['akun', 'wallet', 'Akun & kategori'], ['pengaturan', 'settings', 'Pengaturan']]
       .filter(function (r) { return r[0] !== 'utang' || bolehKelola(); })
       .map(function (r) {
-        return '<button class="du-row cb-rowbtn" data-lain="' + r[0] + '" style="padding:11px 14px">'
+        return '<button class="du-row kb-rowbtn" data-lain="' + r[0] + '" style="padding:11px 14px">'
           + '<span class="du-row__icon"><i data-lucide="' + r[1] + '" class="du-icon"></i></span>'
           + '<span class="du-row__body"><span class="du-row__title">' + r[2] + '</span></span></button>';
       }).join('')
@@ -1093,7 +1093,7 @@ $('#tabLain').addEventListener('click', function () {
 
 $('#btnUsahaLain').addEventListener('click', function () {
   bukaSheet('Pilih usaha', '<div class="du-list">' + USAHAS.map(function (u) {
-    return '<button class="du-row cb-rowbtn" data-usaha="' + duEsc(u.business_id) + '" style="padding:11px 14px">'
+    return '<button class="du-row kb-rowbtn" data-usaha="' + duEsc(u.business_id) + '" style="padding:11px 14px">'
       + '<span class="du-row__icon"><i data-lucide="building-2" class="du-icon"></i></span>'
       + '<span class="du-row__body"><span class="du-row__title">' + duEsc(u.nama) + '</span>'
       + '<span class="du-row__meta"><span class="du-chip">' + duEsc(u.peran) + '</span></span></span>'
@@ -1120,7 +1120,7 @@ $('#btnPeriode').addEventListener('click', function () {
   bukaSheet('Periode laporan',
     '<div class="du-list" style="margin:-4px 0 12px">'
     + pilihan.map(function (p) {
-        return '<button class="du-row cb-rowbtn" data-periode="' + p[1] + '|' + p[2] + '|' + duEsc(p[0]) + '" style="padding:10px 2px">'
+        return '<button class="du-row kb-rowbtn" data-periode="' + p[1] + '|' + p[2] + '|' + duEsc(p[0]) + '" style="padding:10px 2px">'
           + '<span class="du-row__body"><span class="du-row__title">' + duEsc(p[0]) + '</span>'
           + '<span class="du-row__meta"><span class="du-chip">' + tglPendek(p[1]) + ' – ' + tglPendek(p[2]) + '</span></span></span>'
           + (PERIODE && PERIODE.dari === p[1] && PERIODE.sampai === p[2]
@@ -1163,7 +1163,7 @@ $('#sheetIsi').addEventListener('click', function (e) {
   if (b.dataset.usaha) {
     tutupSheet();
     USAHA = USAHAS.filter(function (u) { return u.business_id === b.dataset.usaha; })[0];
-    try { localStorage.setItem('digiuse-cuanbuku-usaha', USAHA.business_id); } catch (e2) {}
+    try { localStorage.setItem('digiuse-kasbuku-usaha', USAHA.business_id); } catch (e2) {}
     diam(siapkanUsaha().then(function () { ke('beranda'); }));
     return;
   }
@@ -1264,8 +1264,8 @@ async function muatBeranda() {
        menghasilkan Invalid Date di tooltip. */
     return '<div title="' + duEsc(tglPendek(String(x.tanggal).slice(0, 10)))
       + ': +' + duRupiah(x.masuk) + ' / −' + duRupiah(x.keluar) + '">'
-      + '<i class="cb-b-in" style="height:' + hi + '%"></i>'
-      + '<i class="cb-b-out" style="height:' + ho + '%"></i></div>';
+      + '<i class="kb-b-in" style="height:' + hi + '%"></i>'
+      + '<i class="kb-b-out" style="height:' + ho + '%"></i></div>';
   }).join('');
 
   $('#dbTempo').innerHTML = (d.tempo || []).length
@@ -1286,7 +1286,7 @@ async function muatBeranda() {
         return '<tr><td data-label="Akun">' + duEsc(a.nama)
           + (a.aktif ? '' : ' <span class="du-chip">nonaktif</span>') + '</td>'
           + '<td data-label="Jenis" class="du-faint">' + duEsc(JENIS_AKUN[a.jenis] || a.jenis) + '</td>'
-          + '<td data-label="Saldo" class="is-num"><b class="cb-nom">' + duRupiah(a.saldo) + '</b></td></tr>';
+          + '<td data-label="Saldo" class="is-num"><b class="kb-nom">' + duRupiah(a.saldo) + '</b></td></tr>';
       }).join('')
     : '<tr><td>Belum ada akun kas.</td></tr>';
 
@@ -1298,7 +1298,7 @@ function barisTrxRingkas(t) {
   if (t.kategori) sub.push(t.kategori);
   if (t.jenis === 'transfer') sub.push(t.akun + ' → ' + t.akun_tujuan);
   else if (t.akun) sub.push(t.akun);
-  return '<button class="du-row cb-rowbtn" data-trx="' + duEsc(t.trx_id) + '" style="padding:11px 14px">'
+  return '<button class="du-row kb-rowbtn" data-trx="' + duEsc(t.trx_id) + '" style="padding:11px 14px">'
     + '<span class="du-row__body"><span class="du-row__title">'
     + duEsc(t.catatan || t.kategori || JENIS_TRX[t.jenis] || '-') + '</span>'
     + '<span class="du-row__meta">' + sub.map(function (s) {
@@ -1351,7 +1351,7 @@ async function muatTransaksi() {
   $('#trBody').innerHTML = TRX.length ? TRX.map(function (t) {
     var batal = t.status === 'voided';
     return '<tr><td data-label="Catatan">'
-      + '<button class="cb-rowbtn" data-trx="' + duEsc(t.trx_id) + '" style="font-weight:700">'
+      + '<button class="kb-rowbtn" data-trx="' + duEsc(t.trx_id) + '" style="font-weight:700">'
       + duEsc(t.catatan || t.kategori || JENIS_TRX[t.jenis] || '-')
       + (batal ? ' <span class="du-badge du-badge--danger">Dibatalkan</span>' : '') + '</button></td>'
       + '<td data-label="Akun">' + duEsc(t.jenis === 'transfer'
@@ -1464,7 +1464,7 @@ function simpanTrx() {
   /* Kunci idempoten hanya untuk baris BARU: menyunting dua kali memang harus
      tersimpan dua kali. Kuncinya dibuat dari isian, bukan acak, supaya tombol
      yang ditekan dua kali karena jaringan lambat menghasilkan kunci yang sama. */
-  else body.p_idem = 'cb-' + [jenis, body.p_account, nominal, body.p_date,
+  else body.p_idem = 'kb-' + [jenis, body.p_account, nominal, body.p_date,
                               (body.p_description || '').slice(0, 24)].join('-');
 
   var b = $('#btnSimpanTrx');
@@ -1509,9 +1509,9 @@ async function sheetDetailTrx(id) {
     && t.jenis !== 'receivable_payment' && t.jenis !== 'payable_payment';
 
   bukaSheet('Detail transaksi',
-    (t.status === 'voided' ? '<div class="cb-msg is-err" style="display:block">Transaksi ini sudah dibatalkan dan tidak dihitung di laporan mana pun.</div>' : '')
+    (t.status === 'voided' ? '<div class="kb-msg is-err" style="display:block">Transaksi ini sudah dibatalkan dan tidak dihitung di laporan mana pun.</div>' : '')
     + baris.map(function (r) {
-        return '<div class="cb-lr"><span class="du-muted">' + duEsc(r[0]) + '</span>'
+        return '<div class="kb-lr"><span class="du-muted">' + duEsc(r[0]) + '</span>'
           + '<b style="text-align:right">' + duEsc(r[1]) + '</b></div>';
       }).join('')
     + ((t.piutang_id || t.utang_id)
@@ -1519,7 +1519,7 @@ async function sheetDetailTrx(id) {
           + 'batalkan baris ini lalu catat pembayaran yang benar.</p>' : '')
     + '<div style="margin-top:14px">'
     + '<p class="du-eyebrow">Bukti</p>'
-    + '<div class="cb-lampiran" id="lampList">'
+    + '<div class="kb-lampiran" id="lampList">'
     + (lamp.length ? lamp.map(function (a) {
         return '<a href="#" data-buka-lampiran="' + duEsc(a.storage_path) + '">'
           + '<i data-lucide="paperclip" class="du-icon du-icon--sm"></i>' + duEsc(a.file_name)
@@ -1694,7 +1694,7 @@ function gambarTagihan(jenis) {
       + (x.catatan ? '<p class="du-small du-muted" style="margin:8px 0 0">' + duEsc(x.catatan) + '</p>' : '')
       + '</div>'
       + '<div style="text-align:right;flex:none">'
-      + '<div class="cb-nom ' + (piutang ? 'cb-nom--in' : 'cb-nom--out') + '" style="font-size:17px">'
+      + '<div class="kb-nom ' + (piutang ? 'kb-nom--in' : 'kb-nom--out') + '" style="font-size:17px">'
       + duRupiah(x.sisa) + '</div>'
       + '<div class="du-small du-faint">dari ' + duRupiah(x.total) + '</div>'
       + '</div></div>'
@@ -1816,8 +1816,8 @@ function sheetBayar(jenis, id) {
   if (!akunAktif().length) { duToast('Buat dulu akun kasnya', true); return; }
   TAGIH_JENIS = jenis; TAGIH_ID = id;
   bukaSheet(piutang ? 'Catat penerimaan' : 'Catat pembayaran',
-    '<div class="cb-lr"><span class="du-muted">' + duEsc(x.pihak) + '</span><b>' + duRupiah(x.total) + '</b></div>'
-    + '<div class="cb-lr"><span class="du-muted">Sisa</span><b>' + duRupiah(x.sisa) + '</b></div>'
+    '<div class="kb-lr"><span class="du-muted">' + duEsc(x.pihak) + '</span><b>' + duRupiah(x.total) + '</b></div>'
+    + '<div class="kb-lr"><span class="du-muted">Sisa</span><b>' + duRupiah(x.sisa) + '</b></div>'
     + '<div class="du-field" style="margin-top:14px"><label class="du-label" for="bNominal">Nominal</label>'
     + '<input class="du-input" id="bNominal" inputmode="numeric" data-uang value="' + (+x.sisa).toLocaleString('id-ID') + '">'
     + '<span class="du-hint">Tidak boleh lebih dari sisa tagihan.</span></div>'
@@ -1844,7 +1844,7 @@ function simpanBayar() {
     p_note: $('#bCatatan').value || null,
     /* Kunci idempoten dari isian: tombol yang ditekan dua kali di jaringan
        lambat tidak boleh mencatat pembayaran dua kali. */
-    p_idem: 'cb-bayar-' + TAGIH_ID + '-' + nominal + '-' + ($('#bTanggal').value || '')
+    p_idem: 'kb-bayar-' + TAGIH_ID + '-' + nominal + '-' + ($('#bTanggal').value || '')
   };
   if (piutang) body.p_recv = TAGIH_ID; else body.p_pay = TAGIH_ID;
 
@@ -1873,14 +1873,14 @@ function sheetRinciTagihan(jenis, id) {
      ['Status', STATUS_TAGIH[x.status] || x.status],
      ['Masuk laba-rugi', x.akrual ? ('Ya · ' + (x.kategori || '-')) : 'Tidak']
     ].map(function (r) {
-      return '<div class="cb-lr"><span class="du-muted">' + duEsc(r[0]) + '</span>'
+      return '<div class="kb-lr"><span class="du-muted">' + duEsc(r[0]) + '</span>'
         + '<b style="text-align:right">' + duEsc(r[1]) + '</b></div>';
     }).join('')
     + '<p class="du-eyebrow" style="margin-top:16px">Riwayat pembayaran</p>'
     + (bayar.length
         ? '<div class="du-list">' + bayar.map(function (p) {
             var batal = p.status === 'voided';
-            return '<button class="du-row cb-rowbtn" data-trx="' + duEsc(p.trx_id) + '" style="padding:9px 0">'
+            return '<button class="du-row kb-rowbtn" data-trx="' + duEsc(p.trx_id) + '" style="padding:9px 0">'
               + '<span class="du-row__body"><span class="du-row__title">' + duRupiah(p.nominal)
               + (batal ? ' <span class="du-badge du-badge--danger">Dibatalkan</span>' : '') + '</span>'
               + '<span class="du-row__meta"><span class="du-chip">' + duEsc(p.akun || '-') + '</span>'
@@ -2008,7 +2008,7 @@ function gambarAkun() {
       + (a.aktif ? '' : ' <span class="du-chip">nonaktif</span>') + '</td>'
       + '<td data-label="Jenis" class="du-faint">' + duEsc(JENIS_AKUN[a.jenis] || a.jenis) + '</td>'
       + '<td data-label="Saldo awal" class="is-num">' + duRupiah(a.saldo_awal) + '</td>'
-      + '<td data-label="Saldo" class="is-num"><b class="cb-nom">' + duRupiah(a.saldo) + '</b>'
+      + '<td data-label="Saldo" class="is-num"><b class="kb-nom">' + duRupiah(a.saldo) + '</b>'
       + (bolehKelola() ? ' <button class="du-link" data-akun="' + duEsc(a.account_id) + '">Ubah</button>' : '')
       + '</td></tr>';
   }).join('')
@@ -2160,15 +2160,15 @@ async function muatLaporan() {
   var lr = LAPOR.laba_rugi;
 
   var baris = function (label, nilai, kls) {
-    return '<div class="cb-lr ' + (kls || '') + '"><span>' + label + '</span>'
-      + '<span class="cb-nom">' + duRupiah(nilai) + '</span></div>';
+    return '<div class="kb-lr ' + (kls || '') + '"><span>' + label + '</span>'
+      + '<span class="kb-nom">' + duRupiah(nilai) + '</span></div>';
   };
   $('#lpLR').innerHTML =
       baris('Pendapatan', lr.pendapatan)
-    + baris('HPP / pembelian barang', lr.hpp, 'cb-lr--sisip')
-    + baris('Laba kotor', lr.laba_kotor, 'cb-lr--jumlah')
-    + baris('Beban operasional', lr.beban, 'cb-lr--sisip')
-    + baris('Laba bersih (estimasi)', lr.laba_bersih, 'cb-lr--jumlah')
+    + baris('HPP / pembelian barang', lr.hpp, 'kb-lr--sisip')
+    + baris('Laba kotor', lr.laba_kotor, 'kb-lr--jumlah')
+    + baris('Beban operasional', lr.beban, 'kb-lr--sisip')
+    + baris('Laba bersih (estimasi)', lr.laba_bersih, 'kb-lr--jumlah')
     + '<p class="du-eyebrow" style="margin-top:16px">Di luar hitungan laba</p>'
     + baris('Penerimaan lain (modal, pinjaman)', lr.penerimaan_lain)
     + baris('Pengeluaran lain (prive, pokok pinjaman)', lr.pengeluaran_lain);
@@ -2176,7 +2176,7 @@ async function muatLaporan() {
   $('#lpArus').innerHTML =
       baris('Uang masuk', LAPOR.masuk)
     + baris('Uang keluar', LAPOR.keluar)
-    + baris('Selisih kas', LAPOR.selisih, 'cb-lr--jumlah')
+    + baris('Selisih kas', LAPOR.selisih, 'kb-lr--jumlah')
     + '<p class="du-hint" style="margin-top:10px">Transfer antar akun tidak dihitung di sini: '
     + 'ia memindahkan uang, bukan menambah atau mengurangi kas usaha.</p>';
 
@@ -2184,7 +2184,7 @@ async function muatLaporan() {
     return list.length ? list.map(function (k) {
       return '<tr><td data-label="Kategori"><b>' + duEsc(k.nama) + '</b></td>'
         + '<td data-label="Masuk laporan" class="du-faint">' + duEsc(GRUP[k.grup] || k.grup) + '</td>'
-        + '<td data-label="Jumlah" class="is-num"><b class="cb-nom">' + duRupiah(k.jumlah) + '</b>'
+        + '<td data-label="Jumlah" class="is-num"><b class="kb-nom">' + duRupiah(k.jumlah) + '</b>'
         + '<span class="du-faint du-small"> · ' + duAngka(k.n) + 'x</span></td></tr>';
     }).join('') : '<tr><td>Tidak ada di periode ini.</td></tr>';
   };
@@ -2197,8 +2197,8 @@ async function muatLaporan() {
           ? '<span class="du-faint du-small" style="display:block">transfer +' + duRupiah(a.transfer_masuk)
             + ' / −' + duRupiah(a.transfer_keluar) + '</span>' : '')
       + '</td>'
-      + '<td data-label="Masuk" class="is-num"><span class="cb-nom cb-nom--in">' + duRupiah(a.masuk) + '</span></td>'
-      + '<td data-label="Keluar" class="is-num"><span class="cb-nom cb-nom--out">' + duRupiah(a.keluar) + '</span></td></tr>';
+      + '<td data-label="Masuk" class="is-num"><span class="kb-nom kb-nom--in">' + duRupiah(a.masuk) + '</span></td>'
+      + '<td data-label="Keluar" class="is-num"><span class="kb-nom kb-nom--out">' + duRupiah(a.keluar) + '</span></td></tr>';
   }).join('') : '<tr><td>Tidak ada mutasi di periode ini.</td></tr>';
 }
 
@@ -2222,7 +2222,7 @@ function unduhCSV(namaBerkas, baris) {
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function namaBerkas(bagian) {
-  return ['cuanbuku', bagian, PERIODE.dari, 'sd', PERIODE.sampai].join('-') + '.csv';
+  return ['kasbuku', bagian, PERIODE.dari, 'sd', PERIODE.sampai].join('-') + '.csv';
 }
 
 $('#trEkspor').addEventListener('click', function () {
@@ -2244,7 +2244,7 @@ $('#lpEkspor').addEventListener('click', function () {
   if (!LAPOR) { duToast('Buka dulu laporannya', true); return; }
   var lr = LAPOR.laba_rugi;
   var baris = [
-    ['CuanBuku — laporan', USAHA.nama],
+    ['KasBuku — laporan', USAHA.nama],
     ['Periode', PERIODE.dari + ' s.d. ' + PERIODE.sampai],
     [],
     ['ARUS KAS'],
@@ -2280,7 +2280,7 @@ $('#lpCetak').addEventListener('click', function () {
     return '<tr><td' + (tebal ? ' style="font-weight:700"' : '') + '>' + label + '</td>'
       + '<td class="num"' + (tebal ? ' style="font-weight:700"' : '') + '>' + duRupiah(nilai) + '</td></tr>';
   };
-  $('#cetakArea').innerHTML = '<div class="cb-cetak">'
+  $('#cetakArea').innerHTML = '<div class="kb-cetak">'
     + '<h1>' + duEsc(USAHA.nama) + '</h1>'
     + '<p>Laporan keuangan · ' + duEsc(PERIODE.dari) + ' s.d. ' + duEsc(PERIODE.sampai)
     + ' · dicetak ' + duEsc(isoHariIni()) + '</p>'
@@ -2325,7 +2325,7 @@ async function muatPengaturan() {
 }
 $('#agBaru').addEventListener('click', function () {
   bukaSheet('Tambah anggota',
-    '<p class="du-muted du-small">Orangnya harus sudah punya akun CuanBuku. Minta ia mendaftar lebih '
+    '<p class="du-muted du-small">Orangnya harus sudah punya akun KasBuku. Minta ia mendaftar lebih '
     + 'dulu dengan emailnya sendiri, lalu masukkan email itu di sini.</p>'
     + '<div class="du-field" style="margin-top:12px"><label class="du-label" for="agEmail">Email</label>'
     + '<input class="du-input" id="agEmail" type="email"></div>'
