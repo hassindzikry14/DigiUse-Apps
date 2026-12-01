@@ -106,6 +106,16 @@
 .kb-rowbtn{border:0; background:none; width:100%; font-family:inherit; cursor:pointer; text-align:left; color:inherit; padding:0}
 .kb-rowbtn:hover{background:var(--du-surface-2)}
 
+/* Baris daftar yang bisa diklik adalah <button>, jadi isinya memakai <span> —
+   <p> di dalam <button> bukan HTML yang sah. Tapi <span> tetap kotak inline,
+   dan white-space/overflow/text-overflow milik .du-row__title TIDAK berlaku
+   pada kotak inline. Akibatnya judul panjang tidak terpotong: ia melebar
+   melewati kolom nominal dan menabraknya, paling terlihat di ponsel karena di
+   sanalah barisnya paling sempit. Satu display:block memulihkan pemotongan
+   ellipsis yang design system sudah siapkan. Diperbaiki di sini, bukan di
+   digiuse-ui.css, karena berkas itu salinan apa adanya dari design system. */
+span.du-row__title{display:block}
+
 /* Baris laporan: label kiri, nominal kanan, pemisah untuk baris jumlah. */
 .kb-lr{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 0; font-size:13.5px}
 .kb-lr + .kb-lr{border-top:1px solid var(--du-border)}
