@@ -21,7 +21,8 @@ window.DU = {
      du_entitlements.product dan du_pending_access.product di supabase\akses.sql. */
   PRODUK: {
     cuankasir: { nama: 'CuanKasir', jalur: '/cuankasir/', ket: 'Kasir warung & koperasi' },
-    kasbuku:   { nama: 'KasBuku',   jalur: '/kasbuku/',   ket: 'Pembukuan usaha kecil' }
+    kasbuku:   { nama: 'KasBuku',   jalur: '/kasbuku/',   ket: 'Pembukuan usaha kecil' },
+    siapnikah: { nama: 'SiapNikah', jalur: '/siapnikah/', ket: 'Perencanaan pernikahan' }
   }
 };
 

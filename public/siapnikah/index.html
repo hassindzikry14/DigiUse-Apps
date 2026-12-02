@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SiapNikah</title>
+<meta name="description" content="Pendamping perencanaan pernikahan: anggaran, vendor, tamu dan RSVP, checklist, dan rundown hari-H dalam satu tempat.">
+<meta name="theme-color" content="#3B2430">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="/digiuse-ui.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap">
+<style>
+/* =====================================================================
+   PALET DAN HURUF — SATU-SATUNYA PENYIMPANGAN DARI DESIGN SYSTEM
+
+   Aturan design system DigiUse berbunyi "jangan ganti font, warna brand,
+   radius, atau skala ukuran per app". Di sini keduanya memang diganti, atas
+   permintaan pemilik produk: SiapNikah dijual ke calon pengantin, dan navy
+   korporat dengan biru elektrik adalah warna aplikasi kantor, bukan warna
+   persiapan pernikahan.
+
+   Caranya dipilih semurah mungkin, persis seperti palet hijau KasBuku:
+   HANYA skala warna brand dan dua token huruf yang ditimpa di sini.
+   `digiuse-ui.css` tidak disentuh sama sekali, jadi seluruh komponen du-
+   tetap bisa disalin ulang dari design system tanpa kehilangan apa pun.
+
+   Nama tokennya tetap berbunyi "blue" dan "navy". Itu disengaja: mengganti
+   nama token berarti menyalin ulang seluruh berkas design system ke app ini,
+   dan sejak itu setiap perbaikan di design system harus dikerjakan dua kali.
+   Satu nama yang berbohong lebih murah daripada satu salinan yang
+   bercabang — dan komentar ini yang menjelaskannya.
+
+   Hurufnya: Cormorant Garamond untuk judul (serif, berkesan undangan) dan
+   Jost untuk teks biasa. ANGKA UANG tetap memakai Jost — Cormorant tidak
+   punya angka tabular, dan kolom nominal yang tidak berbaris rapi adalah
+   harga yang terlalu mahal untuk keanggunan.
+   ===================================================================== */
+:root{
+  --du-blue-50:#FDF4F7; --du-blue-100:#F8E6EC; --du-blue-200:#EFC9D5;
+  --du-blue-400:#C9718B; --du-blue-500:#A8365B; --du-blue-600:#8E2A4B; --du-blue-700:#74203C;
+  --du-navy-900:#2A1A22; --du-navy-800:#3B2430; --du-navy-700:#52333F; --du-navy-600:#6B4454;
+  --du-grad:linear-gradient(135deg,#A8365B 0%,#D98BA2 100%);
+
+  --du-bg:#FAF6F4; --du-surface-2:#F8F2EF; --du-surface-3:#F1E8E4;
+  --du-border:#EBDFDA; --du-border-strong:#DCCAC3;
+  --du-text:#2A1A22; --du-text-2:#6B5560; --du-text-3:#96818B;
+
+  --du-focus:0 0 0 3px rgba(168,54,91,.30);
+
+  /* Warna kategori anggaran. Satu kategori = satu warna, dipakai di bar,
+     ikon, dan grafik. Dipilih dari palet pernikahan, bukan dari palet data:
+     mawar, emas sampanye, sage, biru debu, terakota, plum. */
+  --du-c1:#A8365B; --du-c2:#B9892F; --du-c3:#6E8B63;
+  --du-c4:#5C7C96; --du-c5:#C06B4F; --du-c6:#7B4E79;
+
+  --du-font:'Jost',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --sn-serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+}
+[data-theme="dark"]{
+  --du-bg:#170F13; --du-surface:#201519; --du-surface-2:#2A1C22; --du-surface-3:#36242C;
+  --du-border:#36242C; --du-border-strong:#4A3139;
+  --du-primary:#E08AA3; --du-primary-hover:#EDA6BA; --du-primary-soft:rgba(224,138,163,.16);
+  --du-text:#F7EFF2; --du-text-2:#C4AEB6; --du-text-3:#97808A;
+  --du-on-ink:#2A1A22;
+}
+[data-theme="dark"] .du-card--brand{background:#3B2430; border-color:#55353F}
+[data-theme="dark"] .du-btn--soft:hover{background:rgba(224,138,163,.26)}
+[data-theme="dark"] .du-toast{color:#2A1A22}
+
+/* Judul memakai serif. Angka hero (hitung mundur) ikut, karena ia satu-satunya
+   angka besar yang TIDAK perlu berbaris dengan angka lain di kolom. */
+.du-title,.du-h2,.du-h3,.du-side__brand,.sn-serif{font-family:var(--sn-serif); letter-spacing:0}
+.du-title{font-weight:700; letter-spacing:-.01em}
+.du-h2{font-weight:600; font-size:19px}
+.du-h3{font-weight:600; font-size:16px}
+.du-num{font-family:var(--sn-serif); font-weight:700; letter-spacing:-.02em}
+/* Angka uang TETAP Jost: tabular, rapi di kolom. */
+.du-num-md,.sn-nom{font-family:var(--du-font); font-variant-numeric:tabular-nums}
+
+/* =====================================================================
+   Gaya khusus SiapNikah. Prefix sn-, semuanya dibangun dari token di atas.
+   ===================================================================== */
+.sn-gate{position:absolute; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:var(--du-bg); overflow-y:auto}
+.sn-gate__box{width:min(420px,100%)}
+.sn-gate__nama{font-family:var(--sn-serif); font-size:26px; font-weight:700; letter-spacing:.01em}
+.sn-msg{display:none; padding:10px 12px; border-radius:var(--du-r-sm); font-size:12.5px; font-weight:600; margin-bottom:12px; line-height:1.45}
+.sn-msg.is-err{display:block; background:var(--du-danger-soft); color:var(--du-danger)}
+.sn-msg.is-ok{display:block; background:var(--du-success-soft); color:var(--du-success)}
+.sn-msg.is-info{display:block; background:var(--du-primary-soft); color:var(--du-primary)}
+
+#app{display:none; height:100%}
+#app.on{display:block}
+.sn-view{display:none}
+.sn-view.on{display:block}
+
+/* Logo DigiUse tidak muncul di dalam app — DigiUse merek induknya, bukan nama
+   app ini. Tanpa logo, blok brand di sidebar tidak punya apa pun untuk
+   digambar pada rail 72px, jadi ia ikut disembunyikan sampai sidebarnya cukup
+   lebar untuk memuat namanya. */
+.du-side__brand{display:none}
+@container du (min-width:1024px){ .du-side__brand{display:flex} }
+
+/* Baris daftar yang bisa diklik adalah <button>, jadi isinya memakai <span> —
+   <p> di dalam <button> bukan HTML yang sah. Tapi <span> tetap kotak inline,
+   dan white-space/overflow/text-overflow milik .du-row__title TIDAK berlaku
+   pada kotak inline, sehingga judul panjang melebar melewati kolom kanan dan
+   menabraknya. Satu display:block memulihkan pemotongan ellipsis. Pelajaran
+   dari KasBuku; diperbaiki di sini, bukan di digiuse-ui.css, karena berkas itu
+   salinan apa adanya dari design system. */
+span.du-row__title{display:block}
+
+@container du (max-width:639px){
+  #hdAksi{padding-left:12px; padding-right:12px; font-size:13px; white-space:nowrap}
+  .du-header{gap:8px}
+  .du-header > div:first-child{min-width:0}
+  .du-header .du-title,
+  .du-header .du-date{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  /* Di bawah 640px design system mengubah tabel jadi kartu dan membuat setiap
+     sel rata kanan supaya nilainya berhadapan dengan labelnya. Kolom pertama
+     tidak punya label, jadi aturan itu membuat teksnya rata kanan begitu ia
+     cukup panjang untuk membungkus. */
+  .du-table td:first-child{text-align:left}
+}
+
+/* Tiga metric tile tetap sebaris di semua lebar (aturan design system), jadi
+   di ponsel satu tile hanya selebar ~95px. "Rp 130.000.000" tidak muat, dan
+   kalau dibiarkan ia membungkus di tengah angka. */
+@container du (max-width:460px){
+  .du-metric__value{flex-direction:column; align-items:flex-start; gap:0}
+  .du-metric .du-num-md{white-space:nowrap}
+}
+
+.sn-nom{font-weight:700}
+.sn-nom--lebih{color:var(--du-danger)}
+.sn-nom--sisa{color:var(--du-success)}
+
+.sn-rowbtn{border:0; background:none; width:100%; font-family:inherit; cursor:pointer; text-align:left; color:inherit; padding:0}
+.sn-rowbtn:hover{background:var(--du-surface-2)}
+
+/* Baris anggaran: nama kiri, angka kanan, bar di bawahnya. */
+.sn-kat{padding:11px 0}
+.sn-kat + .sn-kat{border-top:1px solid var(--du-border)}
+.sn-kat__atas{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+.sn-kat__nama{font-weight:700; font-size:13.5px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+/* Timeline rundown: garis vertikal dengan titik per acara. */
+.sn-tl{position:relative; padding-left:64px}
+.sn-tl::before{content:""; position:absolute; left:52px; top:6px; bottom:6px; width:2px; background:var(--du-border)}
+.sn-tl__item{position:relative; padding:9px 0}
+.sn-tl__item + .sn-tl__item{border-top:1px solid var(--du-border)}
+.sn-tl__jam{position:absolute; left:-64px; top:11px; width:44px; text-align:right; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums}
+.sn-tl__titik{position:absolute; left:-16px; top:15px; width:9px; height:9px; border-radius:50%; background:var(--du-primary); border:2px solid var(--du-surface)}
+.sn-tl__sampai{font-size:11px; color:var(--du-text-3); font-weight:500}
+
+/* Daftar tugas: kotak centang bulat milik design system + judul yang boleh
+   dua baris (judul tugas sering panjang dan tidak ada layar rincian). */
+.sn-tugas{display:flex; gap:11px; align-items:flex-start; padding:10px 0}
+.sn-tugas + .sn-tugas{border-top:1px solid var(--du-border)}
+.sn-tugas__body{flex:1; min-width:0}
+.sn-tugas__judul{font-weight:600; font-size:13.5px; line-height:1.35}
+.sn-tugas.is-done .sn-tugas__judul{color:var(--du-text-3); text-decoration:line-through; text-decoration-thickness:1.5px}
+.sn-tugas__aksi{flex:none; display:flex; gap:4px}
+
+.sn-pita{height:6px; border-radius:var(--du-r-pill); background:var(--du-surface-3); overflow:hidden; margin-top:7px}
+.sn-pita > i{display:block; height:100%; border-radius:inherit; background:var(--sn-warna,var(--du-primary))}
+.sn-pita > i.is-lebih{background:var(--du-danger)}
+
+.sn-kosong{padding:18px 0; text-align:center; color:var(--du-text-3); font-size:12.5px}
+
+/* Area cetak. Di layar ia tidak ada; saat mencetak, HANYA ia yang ada.
+   Inilah "ekspor PDF" yang dijanjikan PRD bab 5.8 tanpa mengunduh satu byte
+   pustaka pun: setiap peramban modern bisa mencetak ke PDF. */
+#cetakArea{display:none}
+@media print{
+  .du-root{display:none !important}
+  #cetakArea{display:block; font-family:var(--du-font); color:#000; padding:0 4mm}
+  #cetakArea h1{font-family:var(--sn-serif); font-size:22pt; margin:0 0 2mm}
+  #cetakArea h2{font-family:var(--sn-serif); font-size:14pt; margin:7mm 0 2mm; border-bottom:1px solid #999; padding-bottom:1mm}
+  #cetakArea .sn-cetak__ket{font-size:9pt; color:#444; margin:0 0 4mm}
+  #cetakArea table{width:100%; border-collapse:collapse; font-size:9.5pt}
+  #cetakArea th{text-align:left; border-bottom:1px solid #000; padding:2mm 1mm; font-size:8.5pt; text-transform:uppercase; letter-spacing:.05em}
+  #cetakArea td{border-bottom:1px solid #DDD; padding:1.8mm 1mm; vertical-align:top}
+  #cetakArea .is-num{text-align:right; white-space:nowrap}
+  #cetakArea tfoot td{font-weight:700; border-top:1px solid #000; border-bottom:0}
+  @page{margin:12mm}
+}
+</style>
+</head>
+<body style="margin:0">
+
+<div class="du-root">
+
+  <!-- ============ GERBANG MASUK / DAFTAR ============ -->
+  <div class="sn-gate" id="gate">
+    <div class="sn-gate__box">
+      <div style="text-align:center;margin-bottom:16px">
+        <div class="sn-gate__nama">SiapNikah</div>
+        <p class="du-muted du-small" style="margin:2px 0 0">Pendamping perencanaan pernikahan Anda</p>
+      </div>
+      <div class="du-card">
+        <div class="du-seg du-seg--block" style="margin-bottom:14px">
+          <button id="tabMasuk" class="is-active">Masuk</button>
+          <button id="tabDaftar">Daftar</button>
+        </div>
+        <div class="sn-msg" id="gateMsg"></div>
+        <form id="formGate">
+          <div class="du-field">
+            <label class="du-label" for="gEmail">Email</label>
+            <input class="du-input" id="gEmail" type="email" autocomplete="username" required>
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="gSandi">Kata sandi</label>
+            <input class="du-input" id="gSandi" type="password" autocomplete="current-password" required minlength="6">
+            <span class="du-hint" id="gHint">Minimal 6 karakter.</span>
+          </div>
+          <button class="du-btn du-btn--block" type="submit" id="btnGate">Masuk</button>
+        </form>
+        <button class="du-link" id="btnLupa" style="margin-top:12px">Lupa kata sandi?</button>
+      </div>
+      <p class="du-hint" style="text-align:center;margin-top:14px">
+        Sudah membeli tapi belum bisa masuk? Pakai email yang sama dengan saat membeli.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============ LAYAR TERKUNCI (belum berhak) ============ -->
+  <div class="sn-gate" id="lock" style="display:none">
+    <div class="sn-gate__box">
+      <div class="du-card">
+        <div class="du-empty__art" style="margin-bottom:12px"><i data-lucide="lock" class="du-icon"></i></div>
+        <h1 class="du-h2" style="margin:0 0 8px">Akses belum aktif</h1>
+        <p class="du-muted du-small" style="margin:0 0 4px">Akun yang sedang dipakai:</p>
+        <p style="font-weight:700;margin:0 0 14px" id="lockEmail"></p>
+        <div class="sn-msg" id="lockMsg"></div>
+        <p class="du-muted du-small" style="margin:0 0 16px">
+          Kalau Anda sudah membeli, kemungkinan besar Anda masuk dengan email yang
+          berbeda dari yang dipakai saat membeli. Hubungi admin dan sebutkan email
+          di atas, atau masuk dengan akun yang lain.
+        </p>
+        <button class="du-btn du-btn--block" id="lockPeriksa">Periksa lagi</button>
+        <button class="du-btn du-btn--ghost du-btn--block" id="lockKeluar" style="margin-top:8px">Masuk dengan akun lain</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ONBOARDING: BUAT PROYEK ============ -->
+  <div class="sn-gate" id="onboard" style="display:none">
+    <div class="sn-gate__box">
+      <div class="du-card">
+        <p class="du-eyebrow">Langkah terakhir</p>
+        <h1 class="du-h2" style="margin:6px 0 4px">Mulai perencanaan Anda</h1>
+        <p class="du-muted du-small" style="margin:0 0 16px">
+          Anggaran, vendor, tamu, checklist, dan rundown akan tersimpan di bawah
+          satu proyek pernikahan ini.
+        </p>
+        <div class="sn-msg" id="obMsg"></div>
+        <form id="formProyek">
+          <div class="du-field">
+            <label class="du-label" for="obA">Nama mempelai pertama</label>
+            <input class="du-input" id="obA" required maxlength="80" placeholder="Sari">
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="obB">Nama mempelai kedua</label>
+            <input class="du-input" id="obB" required maxlength="80" placeholder="Bagus">
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="obTanggal">Tanggal acara <span class="du-faint">(boleh dikosongkan)</span></label>
+            <input class="du-input" id="obTanggal" type="date">
+            <span class="du-hint">Belum pasti? Kosongkan saja. Tenggat checklist akan
+              dihitung begitu tanggalnya diisi di Pengaturan.</span>
+          </div>
+          <div class="du-field">
+            <label class="du-label" for="obLokasi">Lokasi <span class="du-faint">(opsional)</span></label>
+            <input class="du-input" id="obLokasi" maxlength="200" placeholder="Gedung Serbaguna, Bandung">
+          </div>
+          <button class="du-btn du-btn--block" type="submit" id="btnBuatProyek">Buat proyek</button>
+        </form>
+        <button class="du-link" id="obKeluar" style="margin-top:12px">Keluar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="app">
+    <div class="du-shell">
+
+      <aside class="du-side">
+        <div class="du-side__brand"><span>SiapNikah</span></div>
+        <p class="du-side__label">Menu</p>
+        <button class="du-nav-item is-active" data-ke="beranda" aria-label="Beranda"><i data-lucide="house" class="du-icon"></i><span>Beranda</span></button>
+        <button class="du-nav-item" data-ke="anggaran" aria-label="Anggaran"><i data-lucide="wallet" class="du-icon"></i><span>Anggaran</span></button>
+        <button class="du-nav-item" data-ke="vendor" aria-label="Vendor"><i data-lucide="store" class="du-icon"></i><span>Vendor</span></button>
+        <button class="du-nav-item" data-ke="tamu" aria-label="Tamu"><i data-lucide="users" class="du-icon"></i><span>Tamu &amp; RSVP</span></button>
+        <button class="du-nav-item" data-ke="tugas" aria-label="Checklist"><i data-lucide="list-checks" class="du-icon"></i><span>Checklist</span></button>
+        <button class="du-nav-item" data-ke="rundown" aria-label="Rundown"><i data-lucide="clock" class="du-icon"></i><span>Rundown</span></button>
+        <button class="du-nav-item" data-ke="ringkasan" aria-label="Ringkasan"><i data-lucide="file-text" class="du-icon"></i><span>Ringkasan</span></button>
+        <div class="du-side__foot">
+          <button class="du-nav-item" data-ke="pengaturan" aria-label="Pengaturan"><i data-lucide="settings" class="du-icon"></i><span>Pengaturan</span></button>
+        </div>
+      </aside>
+
+      <main class="du-main"><div class="du-content">
+
+        <div class="du-header">
+          <div>
+            <p class="du-date" id="hdKet"></p>
+            <h1 class="du-title" id="hdJudul">Beranda</h1>
+          </div>
+          <div class="du-header__actions">
+            <button class="du-iconbtn" id="btnProyekLain" aria-label="Ganti proyek" style="display:none"><i data-lucide="arrow-left-right" class="du-icon"></i></button>
+            <button class="du-btn" id="hdAksi" style="display:none"></button>
+          </div>
+        </div>
+
+        <!-- ---------- BERANDA ---------- -->
+        <section class="sn-view on" id="vBeranda">
+          <div class="du-cols">
+            <div class="du-stack">
+
+              <div class="du-card du-card--brand du-hero">
+                <div style="min-width:0">
+                  <p class="du-eyebrow">Hari menuju acara</p>
+                  <div style="margin-top:8px"><span class="du-num" id="dbMundur">—</span></div>
+                  <p class="du-hero__sub" style="color:rgba(255,255,255,.75)" id="dbTanggal"></p>
+                </div>
+                <div class="du-ring" style="--du-ring-color:#F1BBCB" data-ring="0" id="dbRing">
+                  <svg viewBox="0 0 100 100"><circle class="du-ring__track" cx="50" cy="50" r="42"/><circle class="du-ring__fill" cx="50" cy="50" r="42"/></svg>
+                  <div class="du-ring__label"><b id="dbRingAngka" style="color:#fff">0%</b><span style="color:rgba(255,255,255,.7)">Checklist</span></div>
+                </div>
+              </div>
+
+              <div class="du-stats">
+                <div class="du-metric" style="--du-accent:var(--du-c1)">
+                  <div class="du-metric__head"><i data-lucide="wallet" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Terpakai</p></div>
+                  <div class="du-metric__value"><span class="du-unit">Rp</span><span class="du-num-md" id="mtKomitmen">0</span></div>
+                  <div class="du-bar"><i id="mtBar" style="--v:0%"></i></div>
+                  <p class="du-metric__foot" id="mtRencana">dari rencana —</p>
+                </div>
+                <div class="du-metric" style="--du-accent:var(--du-c4)">
+                  <div class="du-metric__head"><i data-lucide="users" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Hadir</p></div>
+                  <div class="du-metric__value"><span class="du-num-md" id="mtHadir">0</span><span class="du-unit">orang</span></div>
+                  <p class="du-metric__foot" id="mtTamu">dari — undangan</p>
+                </div>
+                <div class="du-metric" style="--du-accent:var(--du-c3)">
+                  <div class="du-metric__head"><i data-lucide="list-checks" class="du-icon du-icon--sm"></i><p class="du-eyebrow">Tugas</p></div>
+                  <div class="du-metric__value"><span class="du-num-md" id="mtTugas">0</span><span class="du-unit" id="mtTugasTotal">/0</span></div>
+                  <p class="du-metric__foot" id="mtTelat">selesai</p>
+                </div>
+              </div>
+
+              <div class="du-section-head">
+                <h2 class="du-h2">Pekerjaan berikutnya</h2>
+                <button class="du-link" data-ke="tugas">Semua</button>
+              </div>
+              <div class="du-card du-card--flush"><div class="du-list" id="dbTugas"></div></div>
+
+            </div>
+
+            <div class="du-stack du-aside">
+              <div class="du-card">
+                <div class="du-section-head" style="margin-top:0">
+                  <h2 class="du-h2">Anggaran per pos</h2>
+                  <button class="du-link" data-ke="anggaran">Rinci</button>
+                </div>
+                <div id="dbKategori"></div>
+              </div>
+              <div class="du-card">
+                <p class="du-eyebrow">Uang</p>
+                <div class="sn-kat__atas" style="margin-top:10px">
+                  <span class="du-muted du-small">Sudah dibayar</span>
+                  <span class="sn-nom" id="dbTerbayar">Rp 0</span>
+                </div>
+                <div class="sn-kat__atas" style="margin-top:8px">
+                  <span class="du-muted du-small">Masih harus dibayar</span>
+                  <span class="sn-nom" id="dbBelum">Rp 0</span>
+                </div>
+                <div class="sn-kat__atas" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--du-border)">
+                  <span class="du-muted du-small" id="dbSisaLabel">Sisa anggaran</span>
+                  <span class="sn-nom" id="dbSisa">Rp 0</span>
+                </div>
+                <p class="du-hint" style="margin-top:10px">
+                  "Terpakai" adalah nilai yang sudah Anda janjikan ke vendor, bukan
+                  uang yang sudah keluar. DP dan cicilan tidak menambah nilai itu.
+                </p>
+              </div>
+              <div class="du-card">
+                <p class="du-eyebrow">Vendor</p>
+                <div class="sn-kat__atas" style="margin-top:10px">
+                  <span class="du-muted du-small">Sudah dipesan</span>
+                  <span class="sn-nom" id="dbVendorPesan">0</span>
+                </div>
+                <div class="sn-kat__atas" style="margin-top:8px">
+                  <span class="du-muted du-small">Dalam daftar</span>
+                  <span class="sn-nom" id="dbVendorTotal">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- ANGGARAN ---------- -->
+        <section class="sn-view" id="vAnggaran">
+          <div class="du-cols">
+            <div class="du-stack">
+              <div class="du-card">
+                <div class="du-section-head" style="margin-top:0">
+                  <h2 class="du-h2">Rencana per pos</h2>
+                  <button class="du-link" id="katBaru">+ Pos baru</button>
+                </div>
+                <div id="agKategori"></div>
+              </div>
+
+              <div class="du-section-head">
+                <h2 class="du-h2">Biaya</h2>
+                <div class="du-seg" id="agFilter">
+                  <button data-status="" class="is-active">Semua</button>
+                  <button data-status="unpaid">Belum</button>
+                  <button data-status="partial">Sebagian</button>
+                  <button data-status="paid">Lunas</button>
+                </div>
+              </div>
+              <p class="du-small du-faint" id="agKet" style="margin:0 0 10px"></p>
+              <div class="du-card du-card--flush"><div id="agDaftar"></div></div>
+            </div>
+
+            <div class="du-stack du-aside">
+              <div class="du-card">
+                <p class="du-eyebrow">Ringkasan</p>
+                <div class="sn-kat__atas" style="margin-top:10px">
+                  <span class="du-muted du-small">Rencana</span><span class="sn-nom" id="agRencana">Rp 0</span>
+                </div>
+                <div class="sn-kat__atas" style="margin-top:8px">
+                  <span class="du-muted du-small">Terpakai (komitmen)</span><span class="sn-nom" id="agKomitmen">Rp 0</span>
+                </div>
+                <div class="sn-kat__atas" style="margin-top:8px">
+                  <span class="du-muted du-small">Sudah dibayar</span><span class="sn-nom" id="agTerbayar">Rp 0</span>
+                </div>
+                <div class="sn-kat__atas" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--du-border)">
+                  <span class="du-muted du-small" id="agSisaLabel">Sisa anggaran</span><span class="sn-nom" id="agSisa">Rp 0</span>
+                </div>
+                <button class="du-btn du-btn--soft du-btn--block" id="agUnduh" style="margin-top:14px">
+                  <i data-lucide="download" class="du-icon du-icon--sm"></i>Unduh CSV
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- VENDOR ---------- -->
+        <section class="sn-view" id="vVendor">
+          <div class="du-search" style="margin-bottom:10px">
+            <i data-lucide="search" class="du-icon"></i>
+            <input class="du-input" id="vnCari" placeholder="Cari vendor atau kategori">
+          </div>
+          <div class="du-seg du-seg--block" id="vnFilter" style="margin-bottom:12px">
+            <button data-status="" class="is-active">Semua</button>
+            <button data-status="dipertimbangkan">Dipertimbangkan</button>
+            <button data-status="dipilih">Dipilih</button>
+            <button data-status="dipesan">Dipesan</button>
+          </div>
+          <p class="du-small du-faint" id="vnKet" style="margin:0 0 10px"></p>
+          <div id="vnDaftar"></div>
+        </section>
+
+        <!-- ---------- TAMU ---------- -->
+        <section class="sn-view" id="vTamu">
+          <div class="du-cols">
+            <div class="du-stack">
+              <div class="du-search" style="margin-bottom:10px">
+                <i data-lucide="search" class="du-icon"></i>
+                <input class="du-input" id="tmCari" placeholder="Cari nama atau kelompok">
+              </div>
+              <div class="du-seg du-seg--block" id="tmFilter" style="margin-bottom:12px">
+                <button data-rsvp="" class="is-active">Semua</button>
+                <button data-rsvp="belum">Belum jawab</button>
+                <button data-rsvp="hadir">Hadir</button>
+                <button data-rsvp="tidak">Tidak</button>
+              </div>
+              <p class="du-small du-faint" id="tmKet" style="margin:0 0 10px"></p>
+              <div class="du-card du-card--flush">
+                <table class="du-table">
+                  <!-- Kelompok menumpang di sel nama, bukan kolom sendiri. Lima kolom
+                       membuat lebar minimum tabel melebihi kartunya di tablet, dan
+                       tabel yang melebihi kartunya memotong kolom paling kanan —
+                       yang di sini justru angka terpenting: jumlah yang hadir. -->
+                  <thead><tr><th>Nama</th><th>Undangan</th><th>RSVP</th><th class="is-num">Hadir</th></tr></thead>
+                  <tbody id="tmBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="du-stack du-aside">
+              <div class="du-card">
+                <p class="du-eyebrow">Rekap RSVP</p>
+                <div id="tmRekap" style="margin-top:10px"></div>
+                <button class="du-btn du-btn--soft du-btn--block" id="tmUnduh" style="margin-top:14px">
+                  <i data-lucide="download" class="du-icon du-icon--sm"></i>Unduh CSV
+                </button>
+                <p class="du-hint" style="margin-top:10px">
+                  Jumlah hadir dihitung dari jumlah ORANG yang dikonfirmasi, bukan
+                  jumlah baris tamu. Satu baris keluarga bisa berarti empat kursi.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- CHECKLIST ---------- -->
+        <section class="sn-view" id="vTugas">
+          <div class="du-cols">
+            <div class="du-stack">
+              <div class="du-seg du-seg--block" id="tgFilter" style="margin-bottom:12px">
+                <button data-f="aktif" class="is-active">Belum selesai</button>
+                <button data-f="telat">Terlambat</button>
+                <button data-f="semua">Semua</button>
+              </div>
+              <p class="du-small du-faint" id="tgKet" style="margin:0 0 10px"></p>
+              <div class="du-card du-card--flush" style="padding:4px 14px"><div id="tgDaftar"></div></div>
+            </div>
+            <div class="du-stack du-aside">
+              <div class="du-card">
+                <p class="du-eyebrow">Progres</p>
+                <div style="display:flex;align-items:center;gap:14px;margin-top:10px">
+                  <div class="du-ring" style="width:84px;height:84px" data-ring="0" id="tgRing">
+                    <svg viewBox="0 0 100 100"><circle class="du-ring__track" cx="50" cy="50" r="42"/><circle class="du-ring__fill" cx="50" cy="50" r="42"/></svg>
+                    <div class="du-ring__label"><b id="tgPersen">0%</b></div>
+                  </div>
+                  <div style="min-width:0">
+                    <p class="du-small du-muted" style="margin:0" id="tgRekap"></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- RUNDOWN ---------- -->
+        <section class="sn-view" id="vRundown">
+          <p class="du-small du-faint" id="rdKet" style="margin:0 0 12px"></p>
+          <div class="du-card" id="rdKartu"><div id="rdDaftar"></div></div>
+          <button class="du-btn du-btn--soft du-btn--block" id="rdCetak" style="margin-top:12px">
+            <i data-lucide="printer" class="du-icon du-icon--sm"></i>Cetak rundown
+          </button>
+        </section>
+
+        <!-- ---------- RINGKASAN ---------- -->
+        <section class="sn-view" id="vRingkasan">
+          <div class="du-cols">
+            <div class="du-stack">
+              <div class="du-card">
+                <p class="du-eyebrow">Untuk dibagikan saat koordinasi</p>
+                <h2 class="du-h2" style="margin:6px 0 4px">Cetak atau simpan sebagai PDF</h2>
+                <p class="du-muted du-small" style="margin:0 0 14px">
+                  Semua angka di bawah diambil dari proyek yang sedang dibuka. Yang
+                  tercetak hanya bagian yang Anda pilih.
+                </p>
+                <div id="rkPilih"></div>
+                <button class="du-btn du-btn--block" id="rkCetak" style="margin-top:14px">
+                  <i data-lucide="printer" class="du-icon du-icon--sm"></i>Cetak
+                </button>
+              </div>
+              <div class="du-card">
+                <p class="du-eyebrow">Unduh data</p>
+                <p class="du-muted du-small" style="margin:6px 0 12px">
+                  Berkas CSV dengan pemisah titik koma, supaya Excel berbahasa
+                  Indonesia membukanya langsung dalam kolom yang benar.
+                </p>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <button class="du-btn du-btn--ghost du-btn--sm" data-csv="anggaran">Anggaran</button>
+                  <button class="du-btn du-btn--ghost du-btn--sm" data-csv="biaya">Biaya</button>
+                  <button class="du-btn du-btn--ghost du-btn--sm" data-csv="vendor">Vendor</button>
+                  <button class="du-btn du-btn--ghost du-btn--sm" data-csv="tamu">Tamu</button>
+                  <button class="du-btn du-btn--ghost du-btn--sm" data-csv="tugas">Checklist</button>
+                  <button class="du-btn du-btn--ghost du-btn--sm" data-csv="rundown">Rundown</button>
+                </div>
+              </div>
+            </div>
+            <div class="du-stack du-aside">
+              <div class="du-card">
+                <p class="du-eyebrow">Isi proyek</p>
+                <div id="rkIsi" style="margin-top:10px"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- PENGATURAN ---------- -->
+        <section class="sn-view" id="vPengaturan">
+          <div class="du-cols">
+            <div class="du-stack">
+              <div class="du-card">
+                <p class="du-eyebrow">Proyek</p>
+                <div class="du-field" style="margin-top:10px">
+                  <label class="du-label" for="stA">Nama mempelai pertama</label>
+                  <input class="du-input" id="stA" maxlength="80">
+                </div>
+                <div class="du-field">
+                  <label class="du-label" for="stB">Nama mempelai kedua</label>
+                  <input class="du-input" id="stB" maxlength="80">
+                </div>
+                <div class="du-field">
+                  <label class="du-label" for="stTanggal">Tanggal acara</label>
+                  <input class="du-input" id="stTanggal" type="date">
+                </div>
+                <div class="du-field">
+                  <label class="du-label" for="stLokasi">Lokasi</label>
+                  <input class="du-input" id="stLokasi" maxlength="200">
+                </div>
+                <div class="du-field">
+                  <label class="du-label" for="stCatatan">Catatan</label>
+                  <textarea class="du-input" id="stCatatan" maxlength="500"></textarea>
+                </div>
+                <div class="du-field">
+                  <label class="du-label" for="stStatus">Status proyek</label>
+                  <select class="du-input" id="stStatus">
+                    <option value="planning">Sedang direncanakan</option>
+                    <option value="done">Sudah berlangsung</option>
+                    <option value="archived">Diarsipkan</option>
+                  </select>
+                </div>
+                <button class="du-btn du-btn--block" id="stSimpan">Simpan</button>
+              </div>
+
+              <div class="du-card" id="cardAnggota">
+                <div class="du-section-head" style="margin-top:0">
+                  <h2 class="du-h2">Yang ikut merencanakan</h2>
+                  <button class="du-link" id="agtBaru">+ Undang</button>
+                </div>
+                <p class="du-hint" style="margin:0 0 10px">
+                  Orangnya harus sudah punya akun SiapNikah dengan email itu. Mereka
+                  tidak perlu membeli apa pun untuk ikut di proyek Anda.
+                </p>
+                <div id="agtDaftar"></div>
+              </div>
+            </div>
+
+            <div class="du-stack du-aside">
+              <div class="du-card">
+                <p class="du-eyebrow">Akun</p>
+                <p style="font-weight:700;margin:8px 0 2px" id="stEmail"></p>
+                <p class="du-muted du-small" style="margin:0 0 14px">Peran Anda: <b id="stPeran"></b></p>
+                <button class="du-btn du-btn--ghost du-btn--block" id="stKeluar">Keluar</button>
+              </div>
+              <div class="du-card">
+                <p class="du-eyebrow">Proyek lain</p>
+                <div id="stProyekLain" style="margin-top:8px"></div>
+                <button class="du-btn du-btn--soft du-btn--block" id="stProyekBaru" style="margin-top:10px">
+                  <i data-lucide="plus" class="du-icon du-icon--sm"></i>Proyek baru
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div></main>
+    </div>
+
+    <nav class="du-tabbar">
+      <button class="du-tab is-active" data-ke="beranda" aria-label="Beranda"><i data-lucide="house" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="anggaran" aria-label="Anggaran"><i data-lucide="wallet" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="tamu" aria-label="Tamu"><i data-lucide="users" class="du-icon"></i></button>
+      <button class="du-tab" data-ke="tugas" aria-label="Checklist"><i data-lucide="list-checks" class="du-icon"></i></button>
+      <button class="du-tab" id="tabLain" aria-label="Lainnya"><i data-lucide="ellipsis" class="du-icon"></i></button>
+    </nav>
+  </div>
+
+  <!-- ============ LEMBAR ============ -->
+  <div class="du-overlay" id="overlay">
+    <div class="du-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetJudul">
+      <div class="du-sheet__grip"></div>
+      <div class="du-sheet__head">
+        <h2 class="du-h2" id="sheetJudul"></h2>
+        <button class="du-iconbtn du-iconbtn--plain" id="sheetTutup" aria-label="Tutup"><i data-lucide="x" class="du-icon"></i></button>
+      </div>
+      <div id="sheetIsi"></div>
+    </div>
+  </div>
+
+  <div class="du-toast"><span></span></div>
+</div>
+
+<div id="cetakArea"></div>
+
+<script src="/du-config.js"></script>
+<script src="/du-auth.js"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   SiapNikah — satu berkas, tanpa framework.
+
+   Pembagian yang dipegang di seluruh app:
+   * UANG lewat RPC. Tidak ada satu pun kebijakan RLS yang mengizinkan klien
+     menulis du_wd_expenses atau du_wd_payments — di sana ada aritmetika
+     (status lunas, penjagaan lebih bayar) yang tidak boleh dihitung di
+     peramban yang bisa dibuka konsolnya.
+   * SISANYA lewat PostgREST langsung dengan RLS: kategori anggaran, vendor,
+     penawaran, tamu, tugas, rundown. Di sana tidak ada aritmetika yang bisa
+     salah, dan satu RPC per tombol hanya akan menambah lapisan tanpa menambah
+     jaminan.
+   ===================================================================== */
+
+var APP = 'siapnikah';
+var $  = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+var ikon = function () { try { lucide.createIcons({ attrs: { 'stroke-width': 2 } }); } catch (e) {} };
+
+var KAMUS = {
+  'belum-dikonfigurasi': 'App belum tersambung ke database. Hubungi admin.',
+  'bukan-anggota':      'Anda bukan anggota proyek ini.',
+  'bukan-pemilik':      'Hanya pemilik proyek yang bisa melakukan ini.',
+  'tak-boleh-mengubah': 'Peran Anda hanya bisa melihat, bukan mengubah.',
+  'belum-punya-akses':  'Akun ini belum punya akses SiapNikah.',
+  'nama-kosong':        'Nama kedua mempelai wajib diisi.',
+  'nominal-tak-sah':    'Nominalnya harus lebih dari nol.',
+  'deskripsi-kosong':   'Keterangan biayanya wajib diisi.',
+  'alasan-kosong':      'Alasannya wajib diisi.',
+  'biaya-tak-ada':      'Biaya itu tidak ditemukan.',
+  'jenis-tak-dikenal':  'Jenis pembayarannya tidak dikenal.',
+  'peran-tak-dikenal':  'Peran itu tidak dikenal.',
+  'status-tak-dikenal': 'Status proyek itu tidak dikenal.',
+  'jangan-keluarkan-diri': 'Anda tidak bisa mengeluarkan diri sendiri dari proyek yang Anda miliki.',
+  'duplicate key':      'Data itu sudah ada.',
+  'violates foreign key': 'Masih dipakai catatan lain, jadi tidak bisa dihapus.',
+  'du_wd_guest_hadir_konsisten': 'Jumlah yang hadir hanya diisi kalau RSVP-nya "Hadir".',
+  'row-level security': 'Peran Anda tidak mengizinkan perubahan itu.',
+  'Failed to fetch':    'Tidak bisa menghubungi server. Periksa koneksi internet.'
+};
+function pesanGalat(m) {
+  m = String(m || '');
+  for (var k in KAMUS) if (m.indexOf(k) >= 0) return KAMUS[k];
+  return m;
+}
+function diam(p) {
+  return Promise.resolve(p).catch(function (e) {
+    if (e && e.message !== 'no-session') duToast(pesanGalat(e.message), true);
+  });
+}
+
+/* --------------------------------------------------------------- keadaan */
+var WD = null;        /* proyek aktif: { wedding_id, mempelai_a, ..., peran } */
+var WDS = [];
+var DASH = null;      /* hasil du_wd_dashboard terakhir */
+var KAT = [];         /* kategori anggaran + angka, dari du_wd_budget */
+var TANPA_KAT = null;
+var BIAYA = [];
+var VENDOR = [];
+var TAMU = [];
+var TUGAS = [];
+var RUNDOWN = [];
+var VIEW = 'beranda';
+
+var bolehUbah = function () { return WD && (WD.peran === 'owner' || WD.peran === 'editor'); };
+var bolehMilik = function () { return WD && WD.peran === 'owner'; };
+
+var STATUS_VENDOR = {
+  dipertimbangkan: 'Dipertimbangkan', dihubungi: 'Dihubungi',
+  menunggu_penawaran: 'Menunggu penawaran', dipilih: 'Dipilih',
+  dipesan: 'Dipesan', dibatalkan: 'Dibatalkan'
+};
+var LENCANA_VENDOR = {
+  dipertimbangkan: '', dihubungi: 'du-badge--info', menunggu_penawaran: 'du-badge--warning',
+  dipilih: 'du-badge--info', dipesan: 'du-badge--success', dibatalkan: 'du-badge--danger'
+};
+var STATUS_BIAYA = { unpaid: 'Belum dibayar', partial: 'Dibayar sebagian',
+                     paid: 'Lunas', cancelled: 'Dibatalkan' };
+var LENCANA_BIAYA = { unpaid: 'du-badge--warning', partial: 'du-badge--info',
+                      paid: 'du-badge--success', cancelled: '' };
+var UNDANGAN = { belum: 'Belum dikirim', terkirim: 'Terkirim', batal: 'Tidak diundang' };
+var RSVP = { belum: 'Belum menjawab', hadir: 'Hadir', tidak: 'Tidak hadir', ragu: 'Belum pasti' };
+var LENCANA_RSVP = { belum: '', hadir: 'du-badge--success', tidak: 'du-badge--danger', ragu: 'du-badge--warning' };
+var PIHAK = { mempelai_a: 'Mempelai 1', mempelai_b: 'Mempelai 2', bersama: 'Bersama' };
+var PRIORITAS = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi' };
+var STATUS_TUGAS = { belum: 'Belum mulai', jalan: 'Sedang dikerjakan', selesai: 'Selesai' };
+var JENIS_BAYAR = { dp: 'DP', cicilan: 'Cicilan', pelunasan: 'Pelunasan' };
+
+/* =====================================================================
+   PEMBANTU UANG, TANGGAL, DAN BERKAS
+   ===================================================================== */
+/* 'T00:00:00' ditambahkan dengan sengaja. new Date('2026-12-02') diurai
+   sebagai tengah malam UTC, jadi di zona waktu barat Greenwich ia menjadi
+   tanggal 1 Desember — dan seluruh tanggal di layar bergeser satu hari tanpa
+   ada yang bisa menjelaskannya. */
+var tglPendek = function (iso) {
+  if (!iso) return '-';
+  return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: '2-digit' });
+};
+var tglPanjang = function (iso) {
+  if (!iso) return '-';
+  return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID',
+    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+};
+var isoHariIni = function () {
+  var tz = (WD && WD.timezone) || 'Asia/Jakarta';
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .format(new Date());
+  } catch (e) { return new Date().toISOString().slice(0, 10); }
+};
+var jamPendek = function (t) { return t ? String(t).slice(0, 5) : '-'; };
+
+/* Rupiah ringkas untuk kolom sempit: "Rp 75 jt", bukan "Rp 75.000.000".
+   Dipakai HANYA di kartu ringkasan sebelah kanan, yang di laptop selebar
+   ~300px dan harus memuat nama pos DAN dua angka sekaligus. Angka penuh tetap
+   muncul di halaman Anggaran, di cetakan, dan di CSV — yang ringkas untuk
+   melirik, yang penuh untuk dipakai. */
+function angkaPendek(n) {
+  n = Math.round(+n || 0);
+  if (n === 0) return '0';
+  var abs = Math.abs(n);
+  if (abs >= 1e9) return (n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M';
+  if (abs >= 1e6) return (n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+  if (abs >= 1e3) return (n / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' rb';
+  return duAngka(n);
+}
+function rpPendek(n) { return 'Rp ' + angkaPendek(n); }
+
+/* Input nominal: titik ribuan hidup saat diketik, caret dijaga dengan
+   menghitung digit sebelum caret — bukan dilempar ke ujung. Tanpa penjagaan
+   itu, memperbaiki satu angka di tengah nominal berarti mengetik ulang
+   semuanya. */
+function formatUang(el) {
+  var pos = el.selectionStart || 0;
+  var sebelum = el.value.slice(0, pos).replace(/\D/g, '').length;
+  var digit = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  var out = digit ? (+digit).toLocaleString('id-ID') : '';
+  el.value = out;
+  var n = 0, i = 0;
+  for (i = 0; i < out.length && n < sebelum; i++) if (/\d/.test(out[i])) n++;
+  try { el.setSelectionRange(i, i); } catch (e) {}
+}
+function bacaUang(sel) {
+  var el = $(sel);
+  return el ? (parseInt((el.value || '').replace(/\D/g, ''), 10) || 0) : 0;
+}
+function tulisUang(sel, n) {
+  var el = $(sel);
+  if (el) el.value = n ? (+n).toLocaleString('id-ID') : '';
+}
+document.addEventListener('input', function (e) {
+  if (e.target && e.target.matches && e.target.matches('[data-uang]')) formatUang(e.target);
+});
+
+/* Kunci idempoten untuk tombol yang bisa tertekan dua kali di sinyal buruk. */
+function kunciIdem(awalan) {
+  return awalan + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+/* CSV dengan titik koma DAN BOM. Keduanya wajib untuk Excel berbahasa
+   Indonesia: tanpa titik koma seluruh baris masuk ke satu kolom, tanpa BOM
+   nama dengan huruf beraksen berubah jadi sampah. */
+function unduhCSV(nama, baris) {
+  var isi = '﻿' + baris.map(function (r) {
+    return r.map(function (sel) {
+      var s = String(sel == null ? '' : sel);
+      return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(';');
+  }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([isi], { type: 'text/csv;charset=utf-8' }));
+  a.download = nama;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function namaBerkas(bagian) {
+  var nama = ((WD.mempelai_a || '') + '-' + (WD.mempelai_b || '')).toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return 'siapnikah-' + bagian + '-' + (nama || 'proyek') + '.csv';
+}
+
+/* =====================================================================
+   GERBANG
+   ===================================================================== */
+var modeGate = 'masuk';
+function pesanGate(teks, jenis) {
+  var el = $('#gateMsg');
+  el.className = 'sn-msg is-' + (jenis || 'err');
+  el.innerHTML = teks;
+}
+/* CATATAN URUTAN: setModeGate MENYEMBUNYIKAN kotak pesan — itu memang gunanya
+   saat orang berpindah tab. Jadi panggil setModeGate() DULU, baru pesanGate(). */
+function setModeGate(m) {
+  modeGate = m;
+  $('#tabMasuk').classList.toggle('is-active', m === 'masuk');
+  $('#tabDaftar').classList.toggle('is-active', m === 'daftar');
+  $('#btnGate').textContent = m === 'masuk' ? 'Masuk' : 'Daftar';
+  $('#gSandi').setAttribute('autocomplete', m === 'masuk' ? 'current-password' : 'new-password');
+  $('#gHint').textContent = m === 'masuk' ? 'Minimal 6 karakter.'
+    : 'Minimal 6 karakter. Pakai email yang sama dengan saat membeli.';
+  $('#gateMsg').className = 'sn-msg';
+  $('#gateMsg').innerHTML = '';
+}
+function hanya(id) {
+  ['gate', 'lock', 'onboard'].forEach(function (k) {
+    $('#' + k).style.display = (k === id) ? 'grid' : 'none';
+  });
+  $('#app').classList.toggle('on', id === 'app');
+}
+function tampilGerbang(teks) {
+  hanya('gate');
+  if (teks) { setModeGate('masuk'); pesanGate(teks, 'err'); }
+}
+DUAuth.saatSesiHabis(tampilGerbang);
+
+$('#tabMasuk').addEventListener('click', function () { setModeGate('masuk'); });
+$('#tabDaftar').addEventListener('click', function () { setModeGate('daftar'); });
+
+$('#formGate').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var b = $('#btnGate'), email = $('#gEmail').value, sandi = $('#gSandi').value;
+  b.disabled = true;
+  (modeGate === 'masuk'
+    ? DUAuth.masuk(email, sandi).then(function () { return 'masuk'; })
+    : DUAuth.daftar(email, sandi)
+  ).then(function (hasil) {
+    $('#gSandi').value = '';
+    if (hasil === 'perlu-konfirmasi') {
+      setModeGate('masuk');
+      pesanGate('Akun dibuat. Buka email Anda dan klik tautan konfirmasinya, lalu masuk di sini.', 'ok');
+      return;
+    }
+    return mulai();
+  }).catch(function (err) {
+    pesanGate(duEsc(pesanGalat(err.message)), 'err');
+  }).then(function () { b.disabled = false; });
+});
+
+$('#btnLupa').addEventListener('click', function () {
+  var email = ($('#gEmail').value || '').trim();
+  if (!email) { setModeGate(modeGate); pesanGate('Isi dulu emailnya di atas.', 'err'); return; }
+  diam(DUAuth.resetSandi(email).then(function () {
+    setModeGate('masuk');
+    pesanGate('Tautan ganti kata sandi dikirim ke ' + duEsc(email) + '.', 'ok');
+  }));
+});
+
+function kunciApp(pesan) {
+  tutupSheet();
+  hanya('lock');
+  $('#lockEmail').textContent = (DUAuth.AUTH && DUAuth.AUTH.email) || '';
+  var el = $('#lockMsg');
+  if (pesan) { el.className = 'sn-msg is-info'; el.textContent = pesan; }
+  else { el.className = 'sn-msg'; el.textContent = ''; }
+}
+$('#lockKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+$('#lockPeriksa').addEventListener('click', function () { diam(mulai()); });
+$('#obKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+$('#stKeluar').addEventListener('click', function () { DUAuth.keluar(); });
+
+/* =====================================================================
+   MULAI — urutannya: sesi → akses → proyek → app
+   ===================================================================== */
+async function mulai() {
+  if (!window.DU.siap()) {
+    tampilGerbang('App ini belum tersambung ke database. Isi <b>/du-config.js</b> lebih dulu.');
+    return;
+  }
+  if (!DUAuth.AUTH || !(await DUAuth.token())) { tampilGerbang(); return; }
+
+  var jawab = await DUAuth.tanyaAkses(APP);
+  if (jawab === null) {
+    /* Server tidak terjangkau. Jawaban terakhir yang tercatat untuk AKUN INI
+       dipercaya; catatan akun lain tidak pernah membuka app untuk akun ini. */
+    if (DUAuth.aksesTercatat(APP) === true) duToast('Mode offline: memakai hasil pemeriksaan terakhir');
+    else { kunciApp('Tidak bisa memeriksa sekarang. Sambungkan internet sebentar, lalu coba lagi.'); return; }
+  } else {
+    DUAuth.catatAkses(APP, jawab.ok);
+    if (!jawab.ok) { kunciApp(); return; }
+  }
+
+  WDS = await DUAuth.rpc('du_wd_mine', {});
+  if (!WDS.length) {
+    hanya('onboard');
+    /* Pembeli belum punya proyek → onboarding. Pasangan yang diundang tetapi
+       belum dimasukkan ke proyek mana pun melihat layar yang sama dan TIDAK
+       bisa membuat proyek, jadi pesannya harus membedakan keduanya. */
+    if (jawab && jawab.peran === 'anggota') {
+      var m = $('#obMsg');
+      m.className = 'sn-msg is-info';
+      m.textContent = 'Akun ini belum diundang ke proyek mana pun. Minta pemilik proyek '
+        + 'menambahkan email ' + (DUAuth.AUTH.email || '') + ' sebagai anggota.';
+      $('#formProyek').style.display = 'none';
+    }
+    return;
+  }
+
+  var simpan = null;
+  try { simpan = localStorage.getItem('digiuse-siapnikah-proyek'); } catch (e) {}
+  WD = WDS.filter(function (w) { return w.wedding_id === simpan; })[0] || WDS[0];
+  try { localStorage.setItem('digiuse-siapnikah-proyek', WD.wedding_id); } catch (e) {}
+
+  hanya('app');
+  $('#btnProyekLain').style.display = WDS.length > 1 ? '' : 'none';
+  siapkanProyek();
+  await muatSemua();
+  ke(VIEW);
+}
+
+$('#formProyek').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var b = $('#btnBuatProyek');
+  b.disabled = true;
+  diam(DUAuth.rpc('du_wd_create', {
+    p_bride: $('#obA').value,
+    p_groom: $('#obB').value,
+    p_date: $('#obTanggal').value || null,
+    p_venue: $('#obLokasi').value || null
+  }).then(function (h) {
+    if (!h || !h.ok) throw new Error(h && h.status ? h.status : 'gagal');
+    try { localStorage.setItem('digiuse-siapnikah-proyek', h.wedding_id); } catch (e2) {}
+    return mulai();
+  })).then(function () { b.disabled = false; });
+});
+
+function siapkanProyek() {
+  $('#stEmail').textContent = (DUAuth.AUTH && DUAuth.AUTH.email) || '';
+  $('#stPeran').textContent = ({ owner: 'Pemilik', editor: 'Ikut mengisi', viewer: 'Hanya melihat' })[WD.peran] || '';
+  $('#stA').value = WD.mempelai_a || '';
+  $('#stB').value = WD.mempelai_b || '';
+  $('#stTanggal').value = WD.tanggal || '';
+  $('#stLokasi').value = WD.lokasi || '';
+  $('#stCatatan').value = WD.catatan || '';
+  $('#stStatus').value = WD.status || 'planning';
+
+  /* Dua lapis: menu disembunyikan DAN server menolak. Yang satu menjelaskan,
+     yang satu menjamin — RLS dan pemeriksaan di tiap RPC tetap berlaku kalau
+     tombolnya ditemukan lewat konsol. */
+  var ubah = bolehUbah(), milik = bolehMilik();
+  ['stA', 'stB', 'stTanggal', 'stLokasi', 'stCatatan', 'stStatus'].forEach(function (id) {
+    $('#' + id).disabled = !milik;
+  });
+  $('#stSimpan').style.display = milik ? '' : 'none';
+  $('#agtBaru').style.display = milik ? '' : 'none';
+  $('#katBaru').style.display = ubah ? '' : 'none';
+}
+
+async function muatSemua() {
+  var id = WD.wedding_id;
+  DASH = await DUAuth.rpc('du_wd_dashboard', { p_wd: id });
+  var ang = await DUAuth.rpc('du_wd_budget', { p_wd: id });
+  KAT = ang.kategori || [];
+  TANPA_KAT = ang.tanpa_kategori || { komitmen: 0, jumlah_biaya: 0 };
+  BIAYA = await DUAuth.rpc('du_wd_expense_list', { p_wd: id });
+  VENDOR = await DUAuth.api('du_wd_vendors?select=*&wedding_id=eq.' + id + '&order=name.asc');
+  TAMU = await DUAuth.api('du_wd_guests?select=*&wedding_id=eq.' + id + '&order=name.asc');
+  TUGAS = await DUAuth.api('du_wd_tasks?select=*&wedding_id=eq.' + id + '&order=sort_order.asc,created_at.asc');
+  RUNDOWN = await DUAuth.api('du_wd_rundown?select=*&wedding_id=eq.' + id
+    + '&order=day_date.asc,start_time.asc,sort_order.asc');
+}
+
+/* Memuat ulang hanya yang perlu, lalu menggambar ulang layar yang sedang
+   terbuka. Dipanggil setiap kali sesuatu tersimpan. */
+async function segarkan() {
+  await muatSemua();
+  gambar(VIEW);
+}
+
+function katById(id) {
+  for (var i = 0; i < KAT.length; i++) if (KAT[i].category_id === id) return KAT[i];
+  return null;
+}
+function vendorById(id) {
+  for (var i = 0; i < VENDOR.length; i++) if (VENDOR[i].id === id) return VENDOR[i];
+  return null;
+}
+function opsiKategori(terpilih) {
+  return '<option value="">— tanpa pos —</option>' + KAT.filter(function (c) { return c.aktif; })
+    .map(function (c) {
+      return '<option value="' + duEsc(c.category_id) + '"' + (c.category_id === terpilih ? ' selected' : '') + '>'
+        + duEsc(c.nama) + '</option>';
+    }).join('');
+}
+function opsiVendor(terpilih) {
+  return '<option value="">— tanpa vendor —</option>' + VENDOR.map(function (v) {
+    return '<option value="' + duEsc(v.id) + '"' + (v.id === terpilih ? ' selected' : '') + '>'
+      + duEsc(v.name) + '</option>';
+  }).join('');
+}
+function warnaKat(i) { return 'var(--du-c' + (((+i || 1) - 1) % 6 + 1) + ')'; }
+
+/* =====================================================================
+   NAVIGASI
+   ===================================================================== */
+var JUDUL = {
+  beranda: 'Beranda', anggaran: 'Anggaran', vendor: 'Vendor', tamu: 'Tamu & RSVP',
+  tugas: 'Checklist', rundown: 'Rundown hari-H', ringkasan: 'Ringkasan',
+  pengaturan: 'Pengaturan'
+};
+var AKSI = {
+  anggaran: ['Catat biaya', function () { sheetBiaya(null); }],
+  vendor:   ['Vendor baru', function () { sheetVendor(null); }],
+  tamu:     ['Tamu baru',   function () { sheetTamu(null); }],
+  tugas:    ['Tugas baru',  function () { sheetTugas(null); }],
+  rundown:  ['Acara baru',  function () { sheetRundown(null); }]
+};
+
+function ke(v) {
+  VIEW = v;
+  $$('.sn-view').forEach(function (s) { s.classList.remove('on'); });
+  var el = $('#v' + v.charAt(0).toUpperCase() + v.slice(1));
+  if (el) el.classList.add('on');
+
+  $$('[data-ke]').forEach(function (b) {
+    b.classList.toggle('is-active', b.dataset.ke === v);
+  });
+  $('#hdJudul').textContent = JUDUL[v] || v;
+  $('#hdKet').textContent = ketJudul(v);
+
+  var aksi = AKSI[v];
+  var tombol = $('#hdAksi');
+  if (aksi && bolehUbah()) {
+    tombol.style.display = '';
+    tombol.innerHTML = '<i data-lucide="plus" class="du-icon du-icon--sm"></i>' + aksi[0];
+    tombol.onclick = aksi[1];
+  } else {
+    tombol.style.display = 'none';
+    tombol.onclick = null;
+  }
+
+  gambar(v);
+  $('.du-main').scrollTop = 0;
+  ikon();
+}
+function ketJudul(v) {
+  if (!WD) return '';
+  var nama = (WD.mempelai_a || '') + ' & ' + (WD.mempelai_b || '');
+  if (!WD.tanggal) return nama + ' · tanggal belum ditentukan';
+  return nama + ' · ' + tglPanjang(WD.tanggal);
+}
+function gambar(v) {
+  if (v === 'beranda') gambarBeranda();
+  else if (v === 'anggaran') gambarAnggaran();
+  else if (v === 'vendor') gambarVendor();
+  else if (v === 'tamu') gambarTamu();
+  else if (v === 'tugas') gambarTugas();
+  else if (v === 'rundown') gambarRundown();
+  else if (v === 'ringkasan') gambarRingkasan();
+  else if (v === 'pengaturan') gambarPengaturan();
+  ikon();
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-ke]');
+  if (b && !b.closest('.du-table')) { ke(b.dataset.ke); }
+});
+
+/* Menu "Lainnya" di ponsel: tab bar hanya memuat lima ikon, sedangkan appnya
+   punya delapan layar. Yang tiga sisanya tinggal di sini. */
+$('#tabLain').addEventListener('click', function () {
+  bukaSheet('Lainnya', '<div class="du-list">'
+    + [['vendor', 'store', 'Vendor'], ['rundown', 'clock', 'Rundown hari-H'],
+       ['ringkasan', 'file-text', 'Ringkasan & cetak'], ['pengaturan', 'settings', 'Pengaturan']]
+      .map(function (r) {
+        return '<button class="du-row sn-rowbtn" style="padding:11px 0" data-lain="' + r[0] + '">'
+          + '<span class="du-row__icon"><i data-lucide="' + r[1] + '" class="du-icon"></i></span>'
+          + '<span class="du-row__body"><span class="du-row__title">' + r[2] + '</span></span></button>';
+      }).join('')
+    + '</div>');
+});
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-lain]');
+  if (!b) return;
+  tutupSheet();
+  ke(b.dataset.lain);
+});
+
+$('#btnProyekLain').addEventListener('click', function () {
+  bukaSheet('Pilih proyek', '<div class="du-list">' + WDS.map(function (w) {
+    return '<button class="du-row sn-rowbtn" style="padding:11px 0" data-proyek="' + duEsc(w.wedding_id) + '">'
+      + '<span class="du-row__icon"><i data-lucide="heart" class="du-icon"></i></span>'
+      + '<span class="du-row__body"><span class="du-row__title">'
+      + duEsc(w.mempelai_a + ' & ' + w.mempelai_b) + '</span>'
+      + '<span class="du-row__meta"><span class="du-chip">' + (w.tanggal ? tglPendek(w.tanggal) : 'tanpa tanggal')
+      + '</span><span class="du-chip">' + duEsc(w.peran) + '</span></span></span>'
+      + (w.wedding_id === WD.wedding_id ? '<span class="du-badge du-badge--info">Aktif</span>' : '')
+      + '</button>';
+  }).join('') + '</div>');
+});
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-proyek]');
+  if (!b) return;
+  try { localStorage.setItem('digiuse-siapnikah-proyek', b.dataset.proyek); } catch (err) {}
+  tutupSheet();
+  diam(mulai());
+});
+
+/* =====================================================================
+   LEMBAR
+   ===================================================================== */
+function bukaSheet(judul, html) {
+  $('#sheetJudul').textContent = judul;
+  $('#sheetIsi').innerHTML = html;
+  $('#overlay').classList.add('is-open');
+  ikon();
+  var f = $('#sheetIsi input:not([type=hidden]), #sheetIsi select, #sheetIsi textarea');
+  if (f && window.matchMedia('(min-width:640px)').matches) { try { f.focus(); } catch (e) {} }
+}
+function tutupSheet() { $('#overlay').classList.remove('is-open'); }
+$('#sheetTutup').addEventListener('click', tutupSheet);
+$('#overlay').addEventListener('click', function (e) { if (e.target === $('#overlay')) tutupSheet(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupSheet(); });
+
+/* Satu penangan untuk tombol "Batal" di setiap lembar. */
+document.addEventListener('click', function (e) {
+  if (e.target.closest('[data-tutup]')) tutupSheet();
+});
+
+/* =====================================================================
+   BERANDA
+   ===================================================================== */
+function gambarBeranda() {
+  var d = DASH || {};
+  var a = d.anggaran || {}, t = d.tugas || {}, g = d.tamu || {}, v = d.vendor || {};
+  var p = d.proyek || {};
+
+  /* Hitung mundur. Tiga keadaan yang berbeda artinya, jadi tiga tampilan:
+     belum ada tanggal, masih menuju hari-H, dan sudah lewat. */
+  var mundur = p.hitung_mundur;
+  if (mundur == null) {
+    $('#dbMundur').textContent = '—';
+    $('#dbTanggal').textContent = 'Tanggal acara belum ditentukan';
+  } else if (mundur > 0) {
+    $('#dbMundur').textContent = duAngka(mundur) + ' hari';
+    $('#dbTanggal').textContent = tglPanjang(p.tanggal);
+  } else if (mundur === 0) {
+    $('#dbMundur').textContent = 'Hari ini';
+    $('#dbTanggal').textContent = tglPanjang(p.tanggal);
+  } else {
+    $('#dbMundur').textContent = duAngka(-mundur) + ' hari lalu';
+    $('#dbTanggal').textContent = tglPanjang(p.tanggal) + ' · sudah berlangsung';
+  }
+
+  duRing($('#dbRing'), (t.progres || 0) / 100);
+  $('#dbRingAngka').textContent = (t.progres || 0) + '%';
+
+  /* Angka ringkas di tile, angka penuh di barisnya sendiri di bawah. Tiga tile
+     tetap sebaris di semua lebar (aturan design system), jadi satu tile di
+     ponsel hanya selebar ~115px — dan "Rp 1.300.000.000" tidak akan pernah
+     muat di sana berapa pun ukuran hurufnya. */
+  $('#mtKomitmen').textContent = angkaPendek(a.komitmen || 0);
+  $('#mtRencana').textContent = duRupiah(a.komitmen || 0)
+    + (a.rencana ? ' dari ' + duRupiah(a.rencana) : ' · rencana belum diisi');
+  var pakai = a.rencana ? Math.min(100, Math.round((a.komitmen || 0) * 100 / a.rencana)) : 0;
+  $('#mtBar').style.setProperty('--v', pakai + '%');
+
+  $('#mtHadir').textContent = duAngka(g.hadir || 0);
+  $('#mtTamu').textContent = 'dari ' + duAngka(g.undangan || 0) + ' undangan';
+  $('#mtTugas').textContent = duAngka(t.selesai || 0);
+  $('#mtTugasTotal').textContent = '/' + duAngka(t.total || 0);
+  $('#mtTelat').textContent = t.terlambat ? duAngka(t.terlambat) + ' terlambat' : 'selesai';
+
+  $('#dbTerbayar').textContent = duRupiah(a.terbayar || 0);
+  $('#dbBelum').textContent = duRupiah(a.belum_dibayar || 0);
+  var sisa = a.sisa_rencana || 0;
+  $('#dbSisaLabel').textContent = sisa < 0 ? 'Melewati anggaran' : 'Sisa anggaran';
+  $('#dbSisa').textContent = duRupiah(Math.abs(sisa));
+  $('#dbSisa').className = 'sn-nom ' + (sisa < 0 ? 'sn-nom--lebih' : 'sn-nom--sisa');
+
+  $('#dbVendorPesan').textContent = duAngka(v.dipesan || 0);
+  $('#dbVendorTotal').textContent = duAngka(v.total || 0);
+
+  var m = d.mendatang || [];
+  $('#dbTugas').innerHTML = m.length ? m.map(function (x) {
+    return '<button class="du-row sn-rowbtn" data-tugas="' + duEsc(x.task_id) + '" style="padding:11px 14px">'
+      + '<span class="du-row__body"><span class="du-row__title">' + duEsc(x.judul) + '</span>'
+      + '<span class="du-row__meta">'
+      + (x.kategori ? '<span class="du-chip">' + duEsc(x.kategori) + '</span>' : '')
+      + '<span class="du-badge ' + (x.telat ? 'du-badge--danger' : 'du-badge--warning') + '">'
+      + (x.telat ? 'Lewat ' : '') + tglPendek(x.tenggat) + '</span>'
+      + (x.pic ? '<span class="du-chip">' + duEsc(x.pic) + '</span>' : '')
+      + '</span></span></button>';
+  }).join('')
+    : '<div class="du-empty"><div class="du-empty__art"><i data-lucide="party-popper" class="du-icon"></i></div>'
+      + '<p class="du-muted du-small" style="margin:0">Tidak ada tugas bertenggat yang menunggu.</p></div>';
+
+  var kat = (d.kategori || []).filter(function (c) { return c.rencana > 0 || c.komitmen > 0; });
+  $('#dbKategori').innerHTML = kat.length ? kat.map(function (c) {
+    var pakaiK = c.rencana ? Math.round(c.komitmen * 100 / c.rencana) : (c.komitmen ? 100 : 0);
+    return '<div class="sn-kat">'
+      + '<div class="sn-kat__atas"><span class="sn-kat__nama">' + duEsc(c.nama) + '</span>'
+      + '<span class="sn-nom du-small" style="white-space:nowrap">' + rpPendek(c.komitmen)
+      + (c.rencana ? ' <span class="du-faint">/ ' + rpPendek(c.rencana) + '</span>' : '') + '</span></div>'
+      + '<div class="sn-pita" style="--sn-warna:' + warnaKat(c.warna) + '">'
+      + '<i class="' + (pakaiK > 100 ? 'is-lebih' : '') + '" style="width:' + Math.min(100, pakaiK) + '%"></i></div>'
+      + '</div>';
+  }).join('')
+    : '<p class="sn-kosong">Belum ada pos anggaran yang diisi.</p>';
+}
+
+/* =====================================================================
+   ANGGARAN — pos rencana, daftar biaya, pembayaran
+   ===================================================================== */
+var AG_STATUS = '';
+$('#agFilter').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-status]');
+  if (!b) return;
+  $$('#agFilter button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  AG_STATUS = b.dataset.status;
+  gambarAnggaran();
+});
+
+function gambarAnggaran() {
+  var d = DASH || {}, a = d.anggaran || {};
+  $('#agRencana').textContent = duRupiah(a.rencana || 0);
+  $('#agKomitmen').textContent = duRupiah(a.komitmen || 0);
+  $('#agTerbayar').textContent = duRupiah(a.terbayar || 0);
+  var sisa = a.sisa_rencana || 0;
+  $('#agSisaLabel').textContent = sisa < 0 ? 'Melewati anggaran' : 'Sisa anggaran';
+  $('#agSisa').textContent = duRupiah(Math.abs(sisa));
+  $('#agSisa').className = 'sn-nom ' + (sisa < 0 ? 'sn-nom--lebih' : 'sn-nom--sisa');
+
+  var ubah = bolehUbah();
+  var baris = KAT.filter(function (c) { return c.aktif; }).map(function (c) {
+    var pakai = c.rencana ? Math.round(c.komitmen * 100 / c.rencana) : (c.komitmen ? 100 : 0);
+    return '<div class="sn-kat">'
+      + '<div class="sn-kat__atas">'
+      + (ubah ? '<button class="sn-kat__nama sn-rowbtn" data-kat="' + duEsc(c.category_id) + '" style="width:auto">'
+                + duEsc(c.nama) + '</button>'
+              : '<span class="sn-kat__nama">' + duEsc(c.nama) + '</span>')
+      + '<span class="sn-nom du-small">' + duRupiah(c.komitmen)
+      + (c.rencana ? ' <span class="du-faint">/ ' + duRupiah(c.rencana) + '</span>' : '') + '</span></div>'
+      + '<div class="sn-pita" style="--sn-warna:' + warnaKat(c.warna) + '">'
+      + '<i class="' + (pakai > 100 ? 'is-lebih' : '') + '" style="width:' + Math.min(100, pakai) + '%"></i></div>'
+      + '<p class="du-small du-faint" style="margin:6px 0 0">'
+      + duAngka(c.jumlah_biaya) + ' biaya · sudah dibayar ' + duRupiah(c.terbayar) + '</p>'
+      + '</div>';
+  }).join('');
+  if (TANPA_KAT && TANPA_KAT.jumlah_biaya > 0) {
+    baris += '<div class="sn-kat"><div class="sn-kat__atas">'
+      + '<span class="sn-kat__nama du-faint">Tanpa pos</span>'
+      + '<span class="sn-nom du-small">' + duRupiah(TANPA_KAT.komitmen) + '</span></div>'
+      + '<p class="du-small du-faint" style="margin:6px 0 0">' + duAngka(TANPA_KAT.jumlah_biaya)
+      + ' biaya belum dimasukkan ke pos mana pun</p></div>';
+  }
+  $('#agKategori').innerHTML = baris || '<p class="sn-kosong">Belum ada pos anggaran.</p>';
+
+  var list = BIAYA.filter(function (b) { return !AG_STATUS || b.status === AG_STATUS; });
+  var jml = list.reduce(function (s, b) { return s + (b.status === 'cancelled' ? 0 : +b.total); }, 0);
+  var batalN = list.filter(function (b) { return b.status === 'cancelled'; }).length;
+  /* Jumlah uangnya TIDAK memuat biaya yang dibatalkan, jadi jumlah barisnya
+     harus menyebutkan itu — angka yang tidak cocok dengan daftar di bawahnya
+     akan dibaca sebagai kesalahan hitung. */
+  $('#agKet').textContent = duAngka(list.length) + ' biaya · ' + duRupiah(jml)
+    + (batalN ? ' · ' + duAngka(batalN) + ' dibatalkan, tidak dihitung' : '');
+
+  $('#agDaftar').innerHTML = list.length ? list.map(function (b) {
+    var batal = b.status === 'cancelled';
+    var sisaB = (+b.total) - (+b.terbayar);
+    return '<button class="du-row sn-rowbtn" data-biaya="' + duEsc(b.expense_id) + '" style="padding:11px 14px">'
+      + '<span class="du-row__body"><span class="du-row__title">'
+      + (batal ? '<span style="opacity:.5;text-decoration:line-through">' + duEsc(b.deskripsi) + '</span>'
+               : duEsc(b.deskripsi)) + '</span>'
+      + '<span class="du-row__meta">'
+      + '<span class="du-badge ' + LENCANA_BIAYA[b.status] + '">' + STATUS_BIAYA[b.status] + '</span>'
+      + (b.kategori ? '<span class="du-chip">' + duEsc(b.kategori) + '</span>' : '')
+      + (b.vendor ? '<span class="du-chip">' + duEsc(b.vendor) + '</span>' : '')
+      + '<span class="du-chip">' + tglPendek(b.tanggal) + '</span>'
+      + '</span></span>'
+      + '<span class="du-row__end"><span class="sn-nom">' + duRupiah(b.total) + '</span>'
+      + '<span class="du-faint du-small" style="display:block">'
+      + (batal ? 'dibatalkan' : (sisaB > 0 ? 'sisa ' + duRupiah(sisaB) : 'lunas')) + '</span></span>'
+      + '</button>';
+  }).join('')
+    : '<div class="du-empty"><div class="du-empty__art"><i data-lucide="receipt" class="du-icon"></i></div>'
+      + '<p class="du-muted du-small" style="margin:0">Belum ada biaya di saringan ini.</p></div>';
+}
+
+/* ---------- pos anggaran ---------- */
+$('#katBaru').addEventListener('click', function () { sheetKat(null); });
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-kat]');
+  if (b) sheetKat(b.dataset.kat);
+});
+
+var KAT_ID = null;
+function sheetKat(id) {
+  KAT_ID = id;
+  var c = id ? katById(id) : null;
+  bukaSheet(c ? 'Ubah pos anggaran' : 'Pos anggaran baru',
+    '<div class="du-field"><label class="du-label" for="kNama">Nama pos</label>'
+    + '<input class="du-input" id="kNama" maxlength="80" value="' + duEsc(c ? c.nama : '') + '"'
+    + ' placeholder="Mas kawin"></div>'
+    + '<div class="du-field"><label class="du-label" for="kRencana">Anggaran rencana</label>'
+    + '<input class="du-input" id="kRencana" inputmode="numeric" data-uang placeholder="0" value="'
+    + (c && c.rencana ? (+c.rencana).toLocaleString('id-ID') : '') + '">'
+    + '<span class="du-hint">Boleh nol dulu. Angka ini yang dibandingkan dengan biaya yang masuk.</span></div>'
+    + (c ? '<div class="du-field"><label class="du-label" for="kAktif">Status</label>'
+           + '<select class="du-input" id="kAktif">'
+           + '<option value="1"' + (c.aktif ? ' selected' : '') + '>Aktif</option>'
+           + '<option value="0"' + (!c.aktif ? ' selected' : '') + '>Nonaktif (tidak dihitung)</option>'
+           + '</select></div>' : '')
+    + '<button class="du-btn du-btn--block" id="btnSimpanKat" style="margin-top:6px">Simpan</button>'
+    + (c ? '<button class="du-btn du-btn--ghost du-btn--block" id="btnHapusKat" style="margin-top:8px">Hapus pos</button>' : ''));
+  $('#btnSimpanKat').addEventListener('click', simpanKat);
+  if ($('#btnHapusKat')) $('#btnHapusKat').addEventListener('click', hapusKat);
+}
+function simpanKat() {
+  var nama = ($('#kNama').value || '').trim();
+  if (!nama) { duToast('Nama pos wajib diisi', true); return; }
+  var body = { name: nama, planned_amount: bacaUang('#kRencana') };
+  if ($('#kAktif')) body.is_active = $('#kAktif').value === '1';
+  var b = $('#btnSimpanKat');
+  b.disabled = true;
+  var p = KAT_ID
+    ? DUAuth.api('du_wd_budget_categories?id=eq.' + KAT_ID, { method: 'PATCH', body: JSON.stringify(body) })
+    : DUAuth.api('du_wd_budget_categories', {
+        method: 'POST',
+        body: JSON.stringify(Object.assign({
+          wedding_id: WD.wedding_id,
+          sort_order: KAT.length + 1,
+          color_index: (KAT.length % 6) + 1
+        }, body))
+      });
+  diam(p.then(function () { duToast('Tersimpan'); tutupSheet(); return segarkan(); }))
+    .then(function () { b.disabled = false; });
+}
+function hapusKat() {
+  var c = katById(KAT_ID);
+  if (!c) return;
+  /* Biaya yang sudah masuk TIDAK ikut terhapus — FK-nya SET NULL pada
+     category_id saja. Dikatakan di sini supaya tidak ada yang mengira
+     riwayatnya hilang. */
+  if (!confirm('Hapus pos "' + c.nama + '"?\n\n' + duAngka(c.jumlah_biaya)
+      + ' biaya yang memakainya TIDAK ikut terhapus; biaya itu hanya kehilangan posnya.')) return;
+  diam(DUAuth.api('du_wd_budget_categories?id=eq.' + KAT_ID, { method: 'DELETE' })
+    .then(function () { duToast('Pos dihapus'); tutupSheet(); return segarkan(); }));
+}
+
+/* ---------- biaya ---------- */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-biaya]');
+  if (b) sheetRinciBiaya(b.dataset.biaya);
+});
+function biayaById(id) {
+  for (var i = 0; i < BIAYA.length; i++) if (BIAYA[i].expense_id === id) return BIAYA[i];
+  return null;
+}
+
+var BIAYA_ID = null;
+function sheetBiaya(id) {
+  BIAYA_ID = id;
+  var b = id ? biayaById(id) : null;
+  bukaSheet(b ? 'Ubah biaya' : 'Catat biaya',
+    '<div class="du-field"><label class="du-label" for="bDesk">Untuk apa</label>'
+    + '<input class="du-input" id="bDesk" maxlength="160" placeholder="Katering 500 porsi" value="'
+    + duEsc(b ? b.deskripsi : '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="bTotal">Nilai total</label>'
+    + '<input class="du-input" id="bTotal" inputmode="numeric" data-uang placeholder="0" value="'
+    + (b ? (+b.total).toLocaleString('id-ID') : '') + '">'
+    + '<span class="du-hint">Seluruh nilai yang disepakati dengan vendor — bukan DP-nya. '
+    + 'DP dan cicilan dicatat terpisah setelah biaya ini tersimpan.</span></div>'
+    + '<div class="du-field"><label class="du-label" for="bKat">Pos anggaran</label>'
+    + '<select class="du-input" id="bKat">' + opsiKategori(b ? b.category_id : null) + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="bVendor">Vendor</label>'
+    + '<select class="du-input" id="bVendor">' + opsiVendor(b ? b.vendor_id : null) + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="bTanggal">Tanggal</label>'
+    + '<input class="du-input" id="bTanggal" type="date" value="' + (b ? b.tanggal : isoHariIni()) + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="bCatatan">Catatan <span class="du-faint">(opsional)</span></label>'
+    + '<textarea class="du-input" id="bCatatan" maxlength="500">' + duEsc(b ? (b.catatan || '') : '') + '</textarea></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanBiaya">Simpan</button>');
+  $('#btnSimpanBiaya').addEventListener('click', simpanBiaya);
+}
+function simpanBiaya() {
+  var total = bacaUang('#bTotal');
+  if (!total) { duToast('Nilai totalnya belum diisi', true); return; }
+  var b = $('#btnSimpanBiaya');
+  b.disabled = true;
+  diam(DUAuth.rpc('du_wd_expense_save', {
+    p_wd: WD.wedding_id,
+    p_exp: BIAYA_ID,
+    p_cat: $('#bKat').value || null,
+    p_vendor: $('#bVendor').value || null,
+    p_desc: $('#bDesk').value,
+    p_total: total,
+    p_date: $('#bTanggal').value || null,
+    p_notes: $('#bCatatan').value || null,
+    p_idem: BIAYA_ID ? null : kunciIdem('sn')
+  }).then(function (h) {
+    if (!h.ok) {
+      if (h.status === 'kurang-dari-terbayar') {
+        duToast('Totalnya lebih kecil dari yang sudah dibayar (' + duRupiah(h.terbayar) + ')', true);
+      } else duToast(pesanGalat(h.status), true);
+      return;
+    }
+    duToast('Tersimpan');
+    tutupSheet();
+    return segarkan();
+  })).then(function () { b.disabled = false; });
+}
+
+function sheetRinciBiaya(id) {
+  var b = biayaById(id);
+  if (!b) return;
+  var sisa = (+b.total) - (+b.terbayar);
+  var ubah = bolehUbah();
+  var bayar = (b.pembayaran || []).map(function (p) {
+    return '<div class="du-row" style="padding:9px 0">'
+      + '<div class="du-row__body"><p class="du-row__title">' + duRupiah(p.nominal) + '</p>'
+      + '<div class="du-row__meta"><span class="du-chip">' + (JENIS_BAYAR[p.jenis] || p.jenis) + '</span>'
+      + '<span class="du-chip">' + tglPendek(p.tanggal) + '</span>'
+      + (p.metode ? '<span class="du-chip">' + duEsc(p.metode) + '</span>' : '') + '</div></div>'
+      + (ubah ? '<div class="du-row__end"><button class="du-iconbtn du-iconbtn--plain" data-hapusbayar="'
+                + duEsc(p.payment_id) + '" aria-label="Hapus pembayaran">'
+                + '<i data-lucide="trash-2" class="du-icon du-icon--sm"></i></button></div>' : '')
+      + '</div>';
+  }).join('');
+
+  bukaSheet('Rincian biaya',
+    '<p class="du-h3" style="margin:0 0 2px">' + duEsc(b.deskripsi) + '</p>'
+    + '<div class="du-row__meta" style="margin-bottom:14px">'
+    + '<span class="du-badge ' + LENCANA_BIAYA[b.status] + '">' + STATUS_BIAYA[b.status] + '</span>'
+    + (b.kategori ? '<span class="du-chip">' + duEsc(b.kategori) + '</span>' : '')
+    + (b.vendor ? '<span class="du-chip">' + duEsc(b.vendor) + '</span>' : '')
+    + '<span class="du-chip">' + tglPendek(b.tanggal) + '</span></div>'
+    + '<div class="sn-kat__atas"><span class="du-muted du-small">Nilai total</span>'
+    + '<span class="sn-nom">' + duRupiah(b.total) + '</span></div>'
+    + '<div class="sn-kat__atas" style="margin-top:6px"><span class="du-muted du-small">Sudah dibayar</span>'
+    + '<span class="sn-nom">' + duRupiah(b.terbayar) + '</span></div>'
+    + '<div class="sn-kat__atas" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--du-border)">'
+    + '<span class="du-muted du-small">Sisa</span>'
+    + '<span class="sn-nom ' + (sisa > 0 ? 'sn-nom--lebih' : 'sn-nom--sisa') + '">' + duRupiah(sisa) + '</span></div>'
+    + (b.catatan ? '<p class="du-small du-muted" style="margin:12px 0 0">' + duEsc(b.catatan) + '</p>' : '')
+    + (b.alasan_batal ? '<p class="du-small du-faint" style="margin:12px 0 0">Dibatalkan: '
+        + duEsc(b.alasan_batal) + '</p>' : '')
+    + (bayar ? '<p class="du-eyebrow" style="margin:16px 0 4px">Pembayaran</p>' + bayar : '')
+    + (ubah && b.status !== 'cancelled'
+        ? '<div style="display:flex;gap:8px;margin-top:16px">'
+          + (sisa > 0 ? '<button class="du-btn" id="btnBayar" style="flex:1">Catat pembayaran</button>' : '')
+          + '<button class="du-btn du-btn--ghost" id="btnUbahBiaya" style="flex:1">Ubah</button></div>'
+          + '<button class="du-btn du-btn--ghost du-btn--block" id="btnBatalBiaya" style="margin-top:8px">'
+          + 'Batalkan biaya</button>'
+        : ''));
+
+  if ($('#btnBayar')) $('#btnBayar').addEventListener('click', function () { sheetBayar(id); });
+  if ($('#btnUbahBiaya')) $('#btnUbahBiaya').addEventListener('click', function () { sheetBiaya(id); });
+  if ($('#btnBatalBiaya')) $('#btnBatalBiaya').addEventListener('click', function () { sheetBatalBiaya(id); });
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-hapusbayar]');
+  if (!b) return;
+  if (!confirm('Hapus catatan pembayaran ini? Status lunas biayanya akan dihitung ulang.')) return;
+  diam(DUAuth.rpc('du_wd_pay_remove', { p_wd: WD.wedding_id, p_pay: b.dataset.hapusbayar })
+    .then(function () { duToast('Pembayaran dihapus'); tutupSheet(); return segarkan(); }));
+});
+
+var BAYAR_EXP = null;
+function sheetBayar(id) {
+  var b = biayaById(id);
+  if (!b) return;
+  BAYAR_EXP = id;
+  var sisa = (+b.total) - (+b.terbayar);
+  bukaSheet('Catat pembayaran',
+    '<p class="du-muted du-small" style="margin:0 0 12px">' + duEsc(b.deskripsi)
+    + ' · sisa <b>' + duRupiah(sisa) + '</b></p>'
+    + '<div class="du-field"><label class="du-label" for="pyNominal">Nominal</label>'
+    + '<input class="du-input" id="pyNominal" inputmode="numeric" data-uang placeholder="0"></div>'
+    + '<div class="du-field"><label class="du-label" for="pyJenis">Jenis</label>'
+    + '<select class="du-input" id="pyJenis">'
+    + '<option value="dp">DP / uang muka</option>'
+    + '<option value="cicilan" selected>Cicilan</option>'
+    + '<option value="pelunasan">Pelunasan</option></select></div>'
+    + '<div class="du-field"><label class="du-label" for="pyTanggal">Tanggal</label>'
+    + '<input class="du-input" id="pyTanggal" type="date" value="' + isoHariIni() + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="pyMetode">Cara bayar <span class="du-faint">(opsional)</span></label>'
+    + '<input class="du-input" id="pyMetode" maxlength="40" placeholder="Transfer BCA"></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanBayar">Simpan</button>'
+    + '<button class="du-btn du-btn--ghost du-btn--block" id="btnLunasi" style="margin-top:8px">'
+    + 'Isi sisa penuh (' + duRupiah(sisa) + ')</button>');
+  $('#btnSimpanBayar').addEventListener('click', simpanBayar);
+  $('#btnLunasi').addEventListener('click', function () {
+    tulisUang('#pyNominal', sisa);
+    $('#pyJenis').value = 'pelunasan';
+  });
+}
+function simpanBayar() {
+  var n = bacaUang('#pyNominal');
+  if (!n) { duToast('Nominalnya belum diisi', true); return; }
+  var b = $('#btnSimpanBayar');
+  b.disabled = true;
+  diam(DUAuth.rpc('du_wd_pay', {
+    p_wd: WD.wedding_id, p_exp: BAYAR_EXP, p_amount: n,
+    p_date: $('#pyTanggal').value || null,
+    p_kind: $('#pyJenis').value,
+    p_method: $('#pyMetode').value || null,
+    p_idem: kunciIdem('sn-bayar')
+  }).then(function (h) {
+    if (!h.ok) {
+      if (h.status === 'lebih-bayar') {
+        duToast('Melebihi sisa tagihan. Sisanya tinggal ' + duRupiah(h.sisa), true);
+      } else duToast(pesanGalat(h.status), true);
+      return;
+    }
+    duToast(h.sisa > 0 ? 'Tercatat. Sisa ' + duRupiah(h.sisa) : 'Tercatat. Lunas.');
+    tutupSheet();
+    return segarkan();
+  })).then(function () { b.disabled = false; });
+}
+
+var BATAL_EXP = null;
+function sheetBatalBiaya(id) {
+  BATAL_EXP = id;
+  bukaSheet('Batalkan biaya',
+    '<p class="du-muted du-small" style="margin:0 0 12px">Biaya yang dibatalkan tidak ikut '
+    + 'dihitung di anggaran, tetapi tetap tersimpan beserta alasannya.</p>'
+    + '<div class="du-field"><label class="du-label" for="bbAlasan">Alasan</label>'
+    + '<input class="du-input" id="bbAlasan" maxlength="200" placeholder="Ganti vendor"></div>'
+    + '<button class="du-btn du-btn--danger du-btn--block" id="btnKirimBatal">Batalkan biaya</button>'
+    + '<button class="du-btn du-btn--ghost du-btn--block" data-tutup style="margin-top:8px">Jangan jadi</button>');
+  $('#btnKirimBatal').addEventListener('click', function () {
+    var alasan = ($('#bbAlasan').value || '').trim();
+    if (!alasan) { duToast('Alasannya wajib diisi', true); return; }
+    var b = $('#btnKirimBatal');
+    b.disabled = true;
+    diam(DUAuth.rpc('du_wd_expense_cancel', { p_wd: WD.wedding_id, p_exp: BATAL_EXP, p_reason: alasan })
+      .then(function (h) {
+        if (!h.ok) {
+          if (h.status === 'masih-ada-pembayaran') {
+            duToast('Hapus dulu pembayarannya (' + duRupiah(h.terbayar) + ') sebelum membatalkan', true);
+          } else duToast(pesanGalat(h.status), true);
+          return;
+        }
+        duToast('Biaya dibatalkan');
+        tutupSheet();
+        return segarkan();
+      })).then(function () { b.disabled = false; });
+  });
+}
+
+$('#agUnduh').addEventListener('click', function () { unduhBagian('anggaran'); });
+
+/* =====================================================================
+   VENDOR
+   ===================================================================== */
+var VN_STATUS = '', VN_CARI = '';
+$('#vnFilter').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-status]');
+  if (!b) return;
+  $$('#vnFilter button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  VN_STATUS = b.dataset.status;
+  gambarVendor();
+});
+$('#vnCari').addEventListener('input', function () { VN_CARI = this.value.toLowerCase(); gambarVendor(); });
+
+function gambarVendor() {
+  var list = VENDOR.filter(function (v) {
+    if (VN_STATUS && v.status !== VN_STATUS) return false;
+    if (!VN_CARI) return true;
+    return (v.name || '').toLowerCase().indexOf(VN_CARI) >= 0
+        || (v.category || '').toLowerCase().indexOf(VN_CARI) >= 0;
+  });
+  $('#vnKet').textContent = duAngka(list.length) + ' vendor';
+  var ubah = bolehUbah();
+
+  $('#vnDaftar').innerHTML = list.length ? list.map(function (v) {
+    var kat = v.category_id ? katById(v.category_id) : null;
+    var biayaVen = BIAYA.filter(function (b) { return b.vendor_id === v.id && b.status !== 'cancelled'; });
+    var total = biayaVen.reduce(function (s, b) { return s + (+b.total); }, 0);
+    return '<div class="du-card" style="margin-bottom:10px">'
+      + '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">'
+      + '<div style="min-width:0">'
+      + '<p class="du-h3" style="margin:0">' + duEsc(v.name) + '</p>'
+      + '<div class="du-row__meta" style="margin-top:6px">'
+      + '<span class="du-badge ' + LENCANA_VENDOR[v.status] + '">' + STATUS_VENDOR[v.status] + '</span>'
+      + (v.category ? '<span class="du-chip">' + duEsc(v.category) + '</span>' : '')
+      + (kat ? '<span class="du-chip">pos: ' + duEsc(kat.nama) + '</span>' : '')
+      + '</div>'
+      + (v.contact ? '<p class="du-small du-muted" style="margin:8px 0 0">' + duEsc(v.contact)
+          + (v.pic ? ' · ' + duEsc(v.pic) : '') + '</p>' : '')
+      + (v.notes ? '<p class="du-small du-faint" style="margin:6px 0 0">' + duEsc(v.notes) + '</p>' : '')
+      + '</div>'
+      + (total ? '<div style="text-align:right;flex:none"><span class="sn-nom">' + duRupiah(total) + '</span>'
+          + '<span class="du-small du-faint" style="display:block">' + duAngka(biayaVen.length) + ' biaya</span></div>' : '')
+      + '</div>'
+      + (ubah ? '<div style="display:flex;gap:8px;margin-top:12px">'
+          + '<button class="du-btn du-btn--sm du-btn--ghost" data-vendor="' + duEsc(v.id) + '">Ubah</button>'
+          + '<button class="du-btn du-btn--sm du-btn--ghost" data-quote="' + duEsc(v.id) + '">Penawaran</button>'
+          + '</div>' : '')
+      + '</div>';
+  }).join('')
+    : '<div class="du-card"><div class="du-empty"><div class="du-empty__art">'
+      + '<i data-lucide="store" class="du-icon"></i></div>'
+      + '<p class="du-muted du-small" style="margin:0">Belum ada vendor di saringan ini.</p></div></div>';
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-vendor]');
+  if (b) sheetVendor(b.dataset.vendor);
+  var q = e.target.closest('[data-quote]');
+  if (q) sheetQuote(q.dataset.quote);
+});
+
+var VENDOR_ID = null;
+function sheetVendor(id) {
+  VENDOR_ID = id;
+  var v = id ? vendorById(id) : null;
+  bukaSheet(v ? 'Ubah vendor' : 'Vendor baru',
+    '<div class="du-field"><label class="du-label" for="vNama">Nama vendor</label>'
+    + '<input class="du-input" id="vNama" maxlength="120" value="' + duEsc(v ? v.name : '') + '"'
+    + ' placeholder="Katering Bu Tuti"></div>'
+    + '<div class="du-field"><label class="du-label" for="vStatus">Status</label>'
+    + '<select class="du-input" id="vStatus">' + Object.keys(STATUS_VENDOR).map(function (k) {
+        return '<option value="' + k + '"' + (v && v.status === k ? ' selected' : '') + '>'
+          + STATUS_VENDOR[k] + '</option>';
+      }).join('') + '</select>'
+    + '<span class="du-hint">"Dipilih" belum berarti "Dipesan". Pindahkan ke Dipesan hanya '
+    + 'setelah vendornya benar-benar mengunci tanggal Anda.</span></div>'
+    + '<div class="du-field"><label class="du-label" for="vKategori">Kategori</label>'
+    + '<input class="du-input" id="vKategori" maxlength="60" value="' + duEsc(v ? (v.category || '') : '') + '"'
+    + ' placeholder="Katering"></div>'
+    + '<div class="du-field"><label class="du-label" for="vPos">Pos anggaran</label>'
+    + '<select class="du-input" id="vPos">' + opsiKategori(v ? v.category_id : null) + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="vKontak">Kontak</label>'
+    + '<input class="du-input" id="vKontak" maxlength="120" value="' + duEsc(v ? (v.contact || '') : '') + '"'
+    + ' placeholder="0812-3456-7890"></div>'
+    + '<div class="du-field"><label class="du-label" for="vPic">Nama PIC</label>'
+    + '<input class="du-input" id="vPic" maxlength="80" value="' + duEsc(v ? (v.pic || '') : '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="vAlamat">Alamat atau tautan</label>'
+    + '<input class="du-input" id="vAlamat" maxlength="200" value="' + duEsc(v ? (v.address || '') : '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="vCatatan">Catatan</label>'
+    + '<textarea class="du-input" id="vCatatan" maxlength="500">' + duEsc(v ? (v.notes || '') : '') + '</textarea></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanVendor">Simpan</button>'
+    + (v ? '<button class="du-btn du-btn--ghost du-btn--block" id="btnHapusVendor" style="margin-top:8px">Hapus vendor</button>' : ''));
+  $('#btnSimpanVendor').addEventListener('click', simpanVendor);
+  if ($('#btnHapusVendor')) $('#btnHapusVendor').addEventListener('click', hapusVendor);
+}
+function simpanVendor() {
+  var nama = ($('#vNama').value || '').trim();
+  if (!nama) { duToast('Nama vendor wajib diisi', true); return; }
+  var body = {
+    name: nama, status: $('#vStatus').value,
+    category: $('#vKategori').value || null,
+    category_id: $('#vPos').value || null,
+    contact: $('#vKontak').value || null,
+    pic: $('#vPic').value || null,
+    address: $('#vAlamat').value || null,
+    notes: $('#vCatatan').value || null,
+    updated_at: new Date().toISOString()
+  };
+  var b = $('#btnSimpanVendor');
+  b.disabled = true;
+  var p = VENDOR_ID
+    ? DUAuth.api('du_wd_vendors?id=eq.' + VENDOR_ID, { method: 'PATCH', body: JSON.stringify(body) })
+    : DUAuth.api('du_wd_vendors', {
+        method: 'POST', body: JSON.stringify(Object.assign({ wedding_id: WD.wedding_id }, body))
+      });
+  diam(p.then(function () { duToast('Tersimpan'); tutupSheet(); return segarkan(); }))
+    .then(function () { b.disabled = false; });
+}
+function hapusVendor() {
+  var v = vendorById(VENDOR_ID);
+  if (!v) return;
+  if (!confirm('Hapus vendor "' + v.name + '"? Penawarannya ikut terhapus; biaya yang '
+      + 'sudah dicatat tetap ada dan hanya kehilangan nama vendornya.')) return;
+  diam(DUAuth.api('du_wd_vendors?id=eq.' + VENDOR_ID, { method: 'DELETE' })
+    .then(function () { duToast('Vendor dihapus'); tutupSheet(); return segarkan(); }));
+}
+
+/* Penawaran: beberapa opsi per vendor, untuk dibandingkan (PRD bab 5.4). */
+async function sheetQuote(vendorId) {
+  var v = vendorById(vendorId);
+  if (!v) return;
+  var q = await DUAuth.api('du_wd_quotes?select=*&vendor_id=eq.' + vendorId + '&order=quote_date.desc,created_at.desc');
+  bukaSheet('Penawaran · ' + v.name,
+    (q.length ? q.map(function (x) {
+      return '<div class="du-row" style="padding:10px 0">'
+        + '<div class="du-row__body"><p class="du-row__title">' + duRupiah(x.amount) + '</p>'
+        + '<div class="du-row__meta">'
+        + (x.quote_date ? '<span class="du-chip">' + tglPendek(x.quote_date) + '</span>' : '')
+        + (x.valid_until ? '<span class="du-badge' + (x.valid_until < isoHariIni() ? ' du-badge--danger' : '')
+            + '">' + (x.valid_until < isoHariIni() ? 'kedaluwarsa ' : 'berlaku s/d ')
+            + tglPendek(x.valid_until) + '</span>' : '')
+        + '</div>'
+        + (x.package ? '<p class="du-small du-muted" style="margin:6px 0 0">' + duEsc(x.package) + '</p>' : '')
+        + '</div>'
+        + (bolehUbah() ? '<div class="du-row__end"><button class="du-iconbtn du-iconbtn--plain" '
+            + 'data-hapusquote="' + duEsc(x.id) + '" aria-label="Hapus penawaran">'
+            + '<i data-lucide="trash-2" class="du-icon du-icon--sm"></i></button></div>' : '')
+        + '</div>';
+    }).join('') : '<p class="sn-kosong">Belum ada penawaran yang dicatat.</p>')
+    + (bolehUbah()
+      ? '<p class="du-eyebrow" style="margin:16px 0 8px">Tambah penawaran</p>'
+        + '<div class="du-field"><label class="du-label" for="qNominal">Harga</label>'
+        + '<input class="du-input" id="qNominal" inputmode="numeric" data-uang placeholder="0"></div>'
+        + '<div class="du-field"><label class="du-label" for="qPaket">Isi paket</label>'
+        + '<textarea class="du-input" id="qPaket" maxlength="500" placeholder="500 porsi, 12 menu, 3 gubukan"></textarea></div>'
+        + '<div class="du-field"><label class="du-label" for="qTanggal">Tanggal penawaran</label>'
+        + '<input class="du-input" id="qTanggal" type="date" value="' + isoHariIni() + '"></div>'
+        + '<div class="du-field"><label class="du-label" for="qBerlaku">Berlaku sampai</label>'
+        + '<input class="du-input" id="qBerlaku" type="date"></div>'
+        + '<button class="du-btn du-btn--block" id="btnSimpanQuote">Simpan penawaran</button>'
+      : ''));
+  if ($('#btnSimpanQuote')) {
+    $('#btnSimpanQuote').addEventListener('click', function () {
+      var n = bacaUang('#qNominal');
+      if (!n) { duToast('Harganya belum diisi', true); return; }
+      var b = $('#btnSimpanQuote');
+      b.disabled = true;
+      diam(DUAuth.api('du_wd_quotes', {
+        method: 'POST',
+        body: JSON.stringify({
+          wedding_id: WD.wedding_id, vendor_id: vendorId, amount: n,
+          package: $('#qPaket').value || null,
+          quote_date: $('#qTanggal').value || null,
+          valid_until: $('#qBerlaku').value || null
+        })
+      }).then(function () { duToast('Penawaran tersimpan'); return sheetQuote(vendorId); }))
+        .then(function () { b.disabled = false; });
+    });
+  }
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-hapusquote]');
+  if (!b) return;
+  diam(DUAuth.api('du_wd_quotes?id=eq.' + b.dataset.hapusquote, { method: 'DELETE' })
+    .then(function () { duToast('Penawaran dihapus'); tutupSheet(); }));
+});
+
+/* =====================================================================
+   TAMU DAN RSVP
+   ===================================================================== */
+var TM_RSVP = '', TM_CARI = '';
+$('#tmFilter').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-rsvp]');
+  if (!b) return;
+  $$('#tmFilter button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  TM_RSVP = b.dataset.rsvp;
+  gambarTamu();
+});
+$('#tmCari').addEventListener('input', function () { TM_CARI = this.value.toLowerCase(); gambarTamu(); });
+
+function tamuTersaring() {
+  return TAMU.filter(function (t) {
+    if (TM_RSVP && t.rsvp_status !== TM_RSVP) return false;
+    if (!TM_CARI) return true;
+    return (t.name || '').toLowerCase().indexOf(TM_CARI) >= 0
+        || (t.group_name || '').toLowerCase().indexOf(TM_CARI) >= 0;
+  });
+}
+
+function gambarTamu() {
+  var list = tamuTersaring();
+  var undangan = list.reduce(function (s, t) {
+    return s + (t.invitation_status === 'batal' ? 0 : t.party_size);
+  }, 0);
+  $('#tmKet').textContent = duAngka(list.length) + ' baris · ' + duAngka(undangan) + ' orang diundang';
+
+  $('#tmBody').innerHTML = list.length ? list.map(function (t) {
+    var batal = t.invitation_status === 'batal';
+    return '<tr><td data-label="Nama">'
+      + '<button class="sn-rowbtn" data-tamu="' + duEsc(t.id) + '" style="font-weight:700">'
+      + (batal ? '<span style="opacity:.5;text-decoration:line-through">' + duEsc(t.name) + '</span>'
+               : duEsc(t.name)) + '</button>'
+      + (t.group_name ? '<div class="du-small du-faint" style="font-weight:500">'
+          + duEsc(t.group_name) + '</div>' : '') + '</td>'
+      + '<td data-label="Undangan">' + duAngka(t.party_size) + ' org · '
+      + (UNDANGAN[t.invitation_status] || t.invitation_status) + '</td>'
+      + '<td data-label="RSVP"><span class="du-badge ' + (LENCANA_RSVP[t.rsvp_status] || '') + '">'
+      + (RSVP[t.rsvp_status] || t.rsvp_status) + '</span></td>'
+      + '<td data-label="Hadir" class="is-num"><b class="sn-nom">'
+      + (t.rsvp_status === 'hadir' ? duAngka(t.confirmed_count) : '—') + '</b></td></tr>';
+  }).join('')
+    : '<tr><td>Belum ada tamu di saringan ini.</td></tr>';
+
+  var g = (DASH && DASH.tamu) || {};
+  $('#tmRekap').innerHTML = [
+    ['Hadir', g.hadir || 0, 'orang', 'du-badge--success'],
+    ['Belum menjawab', g.belum || 0, 'baris', ''],
+    ['Belum pasti', g.ragu || 0, 'baris', 'du-badge--warning'],
+    ['Tidak hadir', g.tidak || 0, 'baris', 'du-badge--danger'],
+    ['Undangan terkirim', g.terkirim || 0, 'baris', 'du-badge--info']
+  ].map(function (r) {
+    return '<div class="sn-kat__atas" style="margin-bottom:8px">'
+      + '<span class="du-badge ' + r[3] + '">' + r[0] + '</span>'
+      + '<span class="sn-nom du-small">' + duAngka(r[1]) + ' ' + r[2] + '</span></div>';
+  }).join('');
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-tamu]');
+  if (b) sheetTamu(b.dataset.tamu);
+});
+function tamuById(id) {
+  for (var i = 0; i < TAMU.length; i++) if (TAMU[i].id === id) return TAMU[i];
+  return null;
+}
+
+var TAMU_ID = null;
+function sheetTamu(id) {
+  TAMU_ID = id;
+  var t = id ? tamuById(id) : null;
+  var pilih = function (obj, terpilih) {
+    return Object.keys(obj).map(function (k) {
+      return '<option value="' + k + '"' + (terpilih === k ? ' selected' : '') + '>' + obj[k] + '</option>';
+    }).join('');
+  };
+  bukaSheet(t ? 'Ubah tamu' : 'Tamu baru',
+    '<div class="du-field"><label class="du-label" for="tNama">Nama</label>'
+    + '<input class="du-input" id="tNama" maxlength="120" value="' + duEsc(t ? t.name : '') + '"'
+    + ' placeholder="Keluarga Pak Hadi"></div>'
+    + '<div class="du-field"><label class="du-label" for="tKelompok">Kelompok</label>'
+    + '<input class="du-input" id="tKelompok" maxlength="80" value="' + duEsc(t ? (t.group_name || '') : '') + '"'
+    + ' placeholder="Tetangga" list="dlKelompok">'
+    + '<datalist id="dlKelompok">' + kelompokUnik().map(function (k) {
+        return '<option value="' + duEsc(k) + '">';
+      }).join('') + '</datalist></div>'
+    + '<div class="du-field"><label class="du-label" for="tPihak">Dari pihak</label>'
+    + '<select class="du-input" id="tPihak">' + pilih(PIHAK, t ? t.side : 'bersama') + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="tJumlah">Diundang berapa orang</label>'
+    + '<input class="du-input" id="tJumlah" type="number" min="1" max="500" value="' + (t ? t.party_size : 2) + '">'
+    + '<span class="du-hint">Satu baris boleh berarti satu keluarga. Angka inilah yang '
+    + 'dijumlahkan jadi total undangan.</span></div>'
+    + '<div class="du-field"><label class="du-label" for="tKontak">Kontak <span class="du-faint">(opsional)</span></label>'
+    + '<input class="du-input" id="tKontak" maxlength="120" value="' + duEsc(t ? (t.contact || '') : '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="tUndangan">Status undangan</label>'
+    + '<select class="du-input" id="tUndangan">' + pilih(UNDANGAN, t ? t.invitation_status : 'belum') + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="tRsvp">Jawaban (RSVP)</label>'
+    + '<select class="du-input" id="tRsvp">' + pilih(RSVP, t ? t.rsvp_status : 'belum') + '</select></div>'
+    + '<div class="du-field" id="fHadir"><label class="du-label" for="tHadir">Yang jadi hadir</label>'
+    + '<input class="du-input" id="tHadir" type="number" min="0" max="500" value="'
+    + (t ? t.confirmed_count : 0) + '">'
+    + '<span class="du-hint">Hanya diisi kalau jawabannya "Hadir" — angka inilah yang dipakai '
+    + 'untuk kursi dan porsi katering.</span></div>'
+    + '<div class="du-field"><label class="du-label" for="tCatatan">Catatan</label>'
+    + '<textarea class="du-input" id="tCatatan" maxlength="300" placeholder="Alergi makanan laut">'
+    + duEsc(t ? (t.notes || '') : '') + '</textarea></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanTamu">Simpan</button>'
+    + (t ? '<button class="du-btn du-btn--ghost du-btn--block" id="btnHapusTamu" style="margin-top:8px">Hapus tamu</button>' : ''));
+
+  /* Kolom "yang jadi hadir" hanya masuk akal kalau jawabannya hadir, dan
+     databasenya memang menolak kombinasi yang lain. Daripada membiarkan orang
+     mengisinya lalu ditolak, kolomnya ikut berubah di layar. */
+  var sinkron = function () {
+    var hadir = $('#tRsvp').value === 'hadir';
+    $('#fHadir').style.display = hadir ? '' : 'none';
+    if (hadir && +$('#tHadir').value === 0) $('#tHadir').value = $('#tJumlah').value || 1;
+    if (!hadir) $('#tHadir').value = 0;
+  };
+  $('#tRsvp').addEventListener('change', sinkron);
+  sinkron();
+
+  $('#btnSimpanTamu').addEventListener('click', simpanTamu);
+  if ($('#btnHapusTamu')) $('#btnHapusTamu').addEventListener('click', function () {
+    if (!confirm('Hapus tamu "' + t.name + '"?')) return;
+    diam(DUAuth.api('du_wd_guests?id=eq.' + TAMU_ID, { method: 'DELETE' })
+      .then(function () { duToast('Tamu dihapus'); tutupSheet(); return segarkan(); }));
+  });
+}
+function kelompokUnik() {
+  var set = {};
+  TAMU.forEach(function (t) { if (t.group_name) set[t.group_name] = 1; });
+  return Object.keys(set).sort();
+}
+function simpanTamu() {
+  var nama = ($('#tNama').value || '').trim();
+  if (!nama) { duToast('Nama tamu wajib diisi', true); return; }
+  var rsvp = $('#tRsvp').value;
+  var body = {
+    name: nama,
+    group_name: $('#tKelompok').value || null,
+    side: $('#tPihak').value,
+    party_size: Math.max(1, parseInt($('#tJumlah').value, 10) || 1),
+    contact: $('#tKontak').value || null,
+    invitation_status: $('#tUndangan').value,
+    rsvp_status: rsvp,
+    confirmed_count: rsvp === 'hadir' ? Math.max(1, parseInt($('#tHadir').value, 10) || 1) : 0,
+    notes: $('#tCatatan').value || null,
+    updated_at: new Date().toISOString()
+  };
+  var b = $('#btnSimpanTamu');
+  b.disabled = true;
+  var p = TAMU_ID
+    ? DUAuth.api('du_wd_guests?id=eq.' + TAMU_ID, { method: 'PATCH', body: JSON.stringify(body) })
+    : DUAuth.api('du_wd_guests', {
+        method: 'POST', body: JSON.stringify(Object.assign({ wedding_id: WD.wedding_id }, body))
+      });
+  diam(p.then(function () { duToast('Tersimpan'); tutupSheet(); return segarkan(); }))
+    .then(function () { b.disabled = false; });
+}
+$('#tmUnduh').addEventListener('click', function () { unduhBagian('tamu'); });
+
+/* =====================================================================
+   CHECKLIST
+   ===================================================================== */
+var TG_FILTER = 'aktif';
+$('#tgFilter').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-f]');
+  if (!b) return;
+  $$('#tgFilter button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+  TG_FILTER = b.dataset.f;
+  gambarTugas();
+});
+
+function tugasTersaring() {
+  var h = isoHariIni();
+  return TUGAS.filter(function (t) {
+    if (TG_FILTER === 'aktif') return t.status !== 'selesai';
+    if (TG_FILTER === 'telat') return t.status !== 'selesai' && t.due_date && t.due_date < h;
+    return true;
+  }).sort(function (a, b) {
+    /* Tanpa tenggat selalu di bawah: ia bukan pekerjaan berikutnya, ia
+       pekerjaan yang belum dijadwalkan. */
+    if (!a.due_date && !b.due_date) return (a.sort_order || 0) - (b.sort_order || 0);
+    if (!a.due_date) return 1;
+    if (!b.due_date) return -1;
+    return a.due_date < b.due_date ? -1 : (a.due_date > b.due_date ? 1 : 0);
+  });
+}
+
+function gambarTugas() {
+  var h = isoHariIni();
+  var list = tugasTersaring();
+  var t = (DASH && DASH.tugas) || {};
+  $('#tgKet').textContent = duAngka(list.length) + ' tugas ditampilkan';
+  duRing($('#tgRing'), (t.progres || 0) / 100);
+  $('#tgPersen').textContent = (t.progres || 0) + '%';
+  $('#tgRekap').innerHTML = duAngka(t.selesai || 0) + ' dari ' + duAngka(t.total || 0) + ' tugas selesai.'
+    + (t.terlambat ? '<br><span style="color:var(--du-danger)"><b>' + duAngka(t.terlambat)
+        + '</b> lewat tenggat.</span>' : '');
+
+  var ubah = bolehUbah();
+  $('#tgDaftar').innerHTML = list.length ? list.map(function (x) {
+    var selesai = x.status === 'selesai';
+    var telat = !selesai && x.due_date && x.due_date < h;
+    return '<div class="sn-tugas' + (selesai ? ' is-done' : '') + '">'
+      + '<button class="du-check' + (selesai ? ' is-on' : '') + '" data-centang="' + duEsc(x.id) + '"'
+      + (ubah ? '' : ' disabled') + ' aria-label="Tandai selesai">'
+      + '<i data-lucide="check" class="du-icon"></i></button>'
+      + '<div class="sn-tugas__body">'
+      + '<div class="sn-tugas__judul">' + duEsc(x.title) + '</div>'
+      + '<div class="du-row__meta">'
+      + (x.category ? '<span class="du-chip">' + duEsc(x.category) + '</span>' : '')
+      + (x.due_date ? '<span class="du-badge ' + (telat ? 'du-badge--danger' : '') + '">'
+          + (telat ? 'Lewat ' : '') + tglPendek(x.due_date) + '</span>' : '')
+      + (x.priority === 'tinggi' && !selesai ? '<span class="du-badge du-badge--warning">Penting</span>' : '')
+      + (x.status === 'jalan' ? '<span class="du-badge du-badge--info">Dikerjakan</span>' : '')
+      + (x.pic ? '<span class="du-chip">' + duEsc(x.pic) + '</span>' : '')
+      + '</div></div>'
+      + (ubah ? '<div class="sn-tugas__aksi"><button class="du-iconbtn du-iconbtn--plain" data-tugas="'
+          + duEsc(x.id) + '" aria-label="Ubah tugas"><i data-lucide="pencil" class="du-icon du-icon--sm"></i>'
+          + '</button></div>' : '')
+      + '</div>';
+  }).join('')
+    : '<p class="sn-kosong">Tidak ada tugas di saringan ini.</p>';
+}
+
+document.addEventListener('click', function (e) {
+  var c = e.target.closest('[data-centang]');
+  if (c) { centangTugas(c.dataset.centang); return; }
+  var b = e.target.closest('[data-tugas]');
+  if (b) sheetTugas(b.dataset.tugas);
+});
+function tugasById(id) {
+  for (var i = 0; i < TUGAS.length; i++) if (TUGAS[i].id === id) return TUGAS[i];
+  return null;
+}
+function centangTugas(id) {
+  var t = tugasById(id);
+  if (!t || !bolehUbah()) return;
+  var selesai = t.status === 'selesai';
+  /* status dan done_at dikirim BERSAMA: constraint di database menolak
+     "selesai" tanpa waktu selesai, dan sebaliknya. */
+  diam(DUAuth.api('du_wd_tasks?id=eq.' + id, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      status: selesai ? 'belum' : 'selesai',
+      done_at: selesai ? null : new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    })
+  }).then(segarkan));
+}
+
+var TUGAS_ID = null;
+function sheetTugas(id) {
+  TUGAS_ID = id;
+  var t = id ? tugasById(id) : null;
+  var pilih = function (obj, terpilih) {
+    return Object.keys(obj).map(function (k) {
+      return '<option value="' + k + '"' + (terpilih === k ? ' selected' : '') + '>' + obj[k] + '</option>';
+    }).join('');
+  };
+  bukaSheet(t ? 'Ubah tugas' : 'Tugas baru',
+    '<div class="du-field"><label class="du-label" for="gJudul">Tugas</label>'
+    + '<input class="du-input" id="gJudul" maxlength="160" value="' + duEsc(t ? t.title : '') + '"'
+    + ' placeholder="Bayar DP gedung"></div>'
+    + '<div class="du-field"><label class="du-label" for="gKategori">Kategori</label>'
+    + '<input class="du-input" id="gKategori" maxlength="60" value="' + duEsc(t ? (t.category || '') : '') + '"'
+    + ' list="dlKatTugas"><datalist id="dlKatTugas">' + katTugasUnik().map(function (k) {
+        return '<option value="' + duEsc(k) + '">';
+      }).join('') + '</datalist></div>'
+    + '<div class="du-field"><label class="du-label" for="gTenggat">Tenggat</label>'
+    + '<input class="du-input" id="gTenggat" type="date" value="' + (t && t.due_date ? t.due_date : '') + '">'
+    + '<span class="du-hint">Boleh kosong. Tugas tanpa tenggat tidak pernah dihitung terlambat.</span></div>'
+    + '<div class="du-field"><label class="du-label" for="gPrioritas">Prioritas</label>'
+    + '<select class="du-input" id="gPrioritas">' + pilih(PRIORITAS, t ? t.priority : 'sedang') + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="gStatus">Status</label>'
+    + '<select class="du-input" id="gStatus">' + pilih(STATUS_TUGAS, t ? t.status : 'belum') + '</select></div>'
+    + '<div class="du-field"><label class="du-label" for="gPic">Penanggung jawab</label>'
+    + '<input class="du-input" id="gPic" maxlength="80" value="' + duEsc(t ? (t.pic || '') : '') + '"'
+    + ' placeholder="Ibu, adik, atau siapa pun"></div>'
+    + '<div class="du-field"><label class="du-label" for="gCatatan">Catatan</label>'
+    + '<textarea class="du-input" id="gCatatan" maxlength="500">' + duEsc(t ? (t.description || '') : '') + '</textarea></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanTugas">Simpan</button>'
+    + (t ? '<button class="du-btn du-btn--ghost du-btn--block" id="btnHapusTugas" style="margin-top:8px">Hapus tugas</button>' : ''));
+  $('#btnSimpanTugas').addEventListener('click', simpanTugas);
+  if ($('#btnHapusTugas')) $('#btnHapusTugas').addEventListener('click', function () {
+    if (!confirm('Hapus tugas "' + t.title + '"?')) return;
+    diam(DUAuth.api('du_wd_tasks?id=eq.' + TUGAS_ID, { method: 'DELETE' })
+      .then(function () { duToast('Tugas dihapus'); tutupSheet(); return segarkan(); }));
+  });
+}
+function katTugasUnik() {
+  var set = {};
+  TUGAS.forEach(function (t) { if (t.category) set[t.category] = 1; });
+  return Object.keys(set).sort();
+}
+function simpanTugas() {
+  var judul = ($('#gJudul').value || '').trim();
+  if (!judul) { duToast('Judul tugas wajib diisi', true); return; }
+  var status = $('#gStatus').value;
+  var lama = TUGAS_ID ? tugasById(TUGAS_ID) : null;
+  var body = {
+    title: judul,
+    category: $('#gKategori').value || null,
+    due_date: $('#gTenggat').value || null,
+    priority: $('#gPrioritas').value,
+    status: status,
+    done_at: status === 'selesai'
+      ? ((lama && lama.done_at) || new Date().toISOString())
+      : null,
+    pic: $('#gPic').value || null,
+    description: $('#gCatatan').value || null,
+    updated_at: new Date().toISOString()
+  };
+  var b = $('#btnSimpanTugas');
+  b.disabled = true;
+  var p = TUGAS_ID
+    ? DUAuth.api('du_wd_tasks?id=eq.' + TUGAS_ID, { method: 'PATCH', body: JSON.stringify(body) })
+    : DUAuth.api('du_wd_tasks', {
+        method: 'POST',
+        body: JSON.stringify(Object.assign({ wedding_id: WD.wedding_id, sort_order: TUGAS.length + 1 }, body))
+      });
+  diam(p.then(function () { duToast('Tersimpan'); tutupSheet(); return segarkan(); }))
+    .then(function () { b.disabled = false; });
+}
+
+/* =====================================================================
+   RUNDOWN HARI-H
+   ===================================================================== */
+function gambarRundown() {
+  $('#rdKet').textContent = RUNDOWN.length
+    ? duAngka(RUNDOWN.length) + ' acara'
+    : 'Susun urutan acara hari-H beserta jam, lokasi, dan penanggung jawabnya.';
+
+  if (!RUNDOWN.length) {
+    $('#rdDaftar').innerHTML = '<div class="du-empty"><div class="du-empty__art">'
+      + '<i data-lucide="clock" class="du-icon"></i></div>'
+      + '<p class="du-muted du-small" style="margin:0">Belum ada acara di rundown.</p></div>';
+    return;
+  }
+
+  /* Dikelompokkan per tanggal: rangkaian pernikahan sering mulai H-1
+     (pengajian, siraman) dan masih satu rundown yang sama. */
+  var hari = {};
+  RUNDOWN.forEach(function (r) {
+    var k = r.day_date || 'tanpa';
+    (hari[k] = hari[k] || []).push(r);
+  });
+  var ubah = bolehUbah();
+
+  $('#rdDaftar').innerHTML = Object.keys(hari).sort().map(function (k) {
+    return '<p class="du-eyebrow" style="margin:14px 0 8px">'
+      + (k === 'tanpa' ? 'Tanpa tanggal' : tglPanjang(k)) + '</p>'
+      + '<div class="sn-tl">' + hari[k].map(function (r) {
+        var aneh = r.end_time && r.end_time < r.start_time;
+        return '<div class="sn-tl__item">'
+          + '<span class="sn-tl__jam">' + jamPendek(r.start_time) + '</span>'
+          + '<span class="sn-tl__titik"></span>'
+          + '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">'
+          + '<div style="min-width:0">'
+          + '<div style="font-weight:700;font-size:13.5px">' + duEsc(r.title) + '</div>'
+          + '<div class="du-row__meta">'
+          + (r.end_time ? '<span class="du-chip">sampai ' + jamPendek(r.end_time) + '</span>' : '')
+          + (r.location ? '<span class="du-chip">' + duEsc(r.location) + '</span>' : '')
+          + (r.pic ? '<span class="du-chip">' + duEsc(r.pic) + '</span>' : '')
+          + (aneh ? '<span class="du-badge du-badge--warning">lewat tengah malam?</span>' : '')
+          + '</div>'
+          + (r.notes ? '<p class="du-small du-faint" style="margin:6px 0 0">' + duEsc(r.notes) + '</p>' : '')
+          + '</div>'
+          + (ubah ? '<button class="du-iconbtn du-iconbtn--plain" data-rundown="' + duEsc(r.id) + '"'
+              + ' aria-label="Ubah acara"><i data-lucide="pencil" class="du-icon du-icon--sm"></i></button>' : '')
+          + '</div></div>';
+      }).join('') + '</div>';
+  }).join('');
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-rundown]');
+  if (b) sheetRundown(b.dataset.rundown);
+});
+function rundownById(id) {
+  for (var i = 0; i < RUNDOWN.length; i++) if (RUNDOWN[i].id === id) return RUNDOWN[i];
+  return null;
+}
+
+var RD_ID = null;
+function sheetRundown(id) {
+  RD_ID = id;
+  var r = id ? rundownById(id) : null;
+  bukaSheet(r ? 'Ubah acara' : 'Acara baru',
+    '<div class="du-field"><label class="du-label" for="rJudul">Acara</label>'
+    + '<input class="du-input" id="rJudul" maxlength="160" value="' + duEsc(r ? r.title : '') + '"'
+    + ' placeholder="Akad nikah"></div>'
+    + '<div class="du-field"><label class="du-label" for="rTanggal">Tanggal</label>'
+    + '<input class="du-input" id="rTanggal" type="date" value="'
+    + (r && r.day_date ? r.day_date : (WD.tanggal || '')) + '"></div>'
+    + '<div style="display:flex;gap:10px">'
+    + '<div class="du-field" style="flex:1"><label class="du-label" for="rMulai">Mulai</label>'
+    + '<input class="du-input" id="rMulai" type="time" value="' + (r ? jamPendek(r.start_time) : '08:00') + '"></div>'
+    + '<div class="du-field" style="flex:1"><label class="du-label" for="rSelesai">Selesai</label>'
+    + '<input class="du-input" id="rSelesai" type="time" value="'
+    + (r && r.end_time ? jamPendek(r.end_time) : '') + '"></div></div>'
+    + '<div class="sn-msg" id="rPeringatan"></div>'
+    + '<div class="du-field"><label class="du-label" for="rLokasi">Lokasi</label>'
+    + '<input class="du-input" id="rLokasi" maxlength="160" value="' + duEsc(r ? (r.location || '') : '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="rPic">Penanggung jawab</label>'
+    + '<input class="du-input" id="rPic" maxlength="80" value="' + duEsc(r ? (r.pic || '') : '') + '"></div>'
+    + '<div class="du-field"><label class="du-label" for="rCatatan">Catatan</label>'
+    + '<textarea class="du-input" id="rCatatan" maxlength="500">' + duEsc(r ? (r.notes || '') : '') + '</textarea></div>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanRd">Simpan</button>'
+    + (r ? '<button class="du-btn du-btn--ghost du-btn--block" id="btnHapusRd" style="margin-top:8px">Hapus acara</button>' : ''));
+
+  /* PRD bab 5.7 meminta PERINGATAN, bukan penolakan — dan memang begitu
+     seharusnya: akad pukul 23.00 yang selesai pukul 01.00 itu sah. */
+  var cek = function () {
+    var m = $('#rMulai').value, s = $('#rSelesai').value;
+    var el = $('#rPeringatan');
+    if (s && m && s < m) {
+      el.className = 'sn-msg is-info';
+      el.textContent = 'Jam selesai lebih awal dari jam mulai. Kalau acaranya memang '
+        + 'melewati tengah malam, biarkan saja.';
+    } else { el.className = 'sn-msg'; el.textContent = ''; }
+  };
+  $('#rMulai').addEventListener('change', cek);
+  $('#rSelesai').addEventListener('change', cek);
+  cek();
+
+  $('#btnSimpanRd').addEventListener('click', simpanRundown);
+  if ($('#btnHapusRd')) $('#btnHapusRd').addEventListener('click', function () {
+    if (!confirm('Hapus acara "' + r.title + '" dari rundown?')) return;
+    diam(DUAuth.api('du_wd_rundown?id=eq.' + RD_ID, { method: 'DELETE' })
+      .then(function () { duToast('Acara dihapus'); tutupSheet(); return segarkan(); }));
+  });
+}
+function simpanRundown() {
+  var judul = ($('#rJudul').value || '').trim();
+  if (!judul) { duToast('Nama acaranya wajib diisi', true); return; }
+  if (!$('#rMulai').value) { duToast('Jam mulainya wajib diisi', true); return; }
+  var body = {
+    title: judul,
+    day_date: $('#rTanggal').value || null,
+    start_time: $('#rMulai').value,
+    end_time: $('#rSelesai').value || null,
+    location: $('#rLokasi').value || null,
+    pic: $('#rPic').value || null,
+    notes: $('#rCatatan').value || null,
+    updated_at: new Date().toISOString()
+  };
+  var b = $('#btnSimpanRd');
+  b.disabled = true;
+  var p = RD_ID
+    ? DUAuth.api('du_wd_rundown?id=eq.' + RD_ID, { method: 'PATCH', body: JSON.stringify(body) })
+    : DUAuth.api('du_wd_rundown', {
+        method: 'POST',
+        body: JSON.stringify(Object.assign({ wedding_id: WD.wedding_id, sort_order: RUNDOWN.length + 1 }, body))
+      });
+  diam(p.then(function () { duToast('Tersimpan'); tutupSheet(); return segarkan(); }))
+    .then(function () { b.disabled = false; });
+}
+$('#rdCetak').addEventListener('click', function () { cetak(['rundown']); });
+
+/* =====================================================================
+   RINGKASAN, CETAK, EKSPOR
+
+   Satu sumber angka untuk layar, cetak, dan CSV: semuanya membaca variabel
+   yang sama (DASH, KAT, BIAYA, VENDOR, TAMU, TUGAS, RUNDOWN). Tiga tempat
+   yang masing-masing menghitung ulang adalah tiga kesempatan untuk berbeda.
+   ===================================================================== */
+var BAGIAN = [
+  ['anggaran', 'Anggaran dan biaya'],
+  ['vendor', 'Vendor'],
+  ['tamu', 'Tamu dan RSVP'],
+  ['tugas', 'Checklist'],
+  ['rundown', 'Rundown hari-H']
+];
+
+function gambarRingkasan() {
+  $('#rkPilih').innerHTML = BAGIAN.map(function (b) {
+    return '<label style="display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer">'
+      + '<span class="du-switch"><input type="checkbox" data-bagian="' + b[0] + '" checked><span></span></span>'
+      + '<span style="font-weight:600;font-size:13.5px">' + b[1] + '</span></label>';
+  }).join('');
+
+  var d = DASH || {}, a = d.anggaran || {}, g = d.tamu || {}, t = d.tugas || {};
+  $('#rkIsi').innerHTML = [
+    ['Pos anggaran', KAT.length],
+    ['Biaya tercatat', BIAYA.length],
+    ['Vendor', VENDOR.length],
+    ['Baris tamu', TAMU.length],
+    ['Orang diundang', g.undangan || 0],
+    ['Tugas', t.total || 0],
+    ['Acara rundown', RUNDOWN.length]
+  ].map(function (r) {
+    return '<div class="sn-kat__atas" style="margin-bottom:7px">'
+      + '<span class="du-muted du-small">' + r[0] + '</span>'
+      + '<span class="sn-nom du-small">' + duAngka(r[1]) + '</span></div>';
+  }).join('')
+    + '<p class="du-hint" style="margin-top:12px">Terpakai ' + duRupiah(a.komitmen || 0)
+    + ' dari rencana ' + duRupiah(a.rencana || 0) + '.</p>';
+}
+
+$('#rkCetak').addEventListener('click', function () {
+  var pilih = $$('#rkPilih input[data-bagian]').filter(function (x) { return x.checked; })
+    .map(function (x) { return x.dataset.bagian; });
+  if (!pilih.length) { duToast('Pilih dulu minimal satu bagian', true); return; }
+  cetak(pilih);
+});
+
+function kepalaCetak() {
+  return '<h1>' + duEsc(WD.mempelai_a + ' & ' + WD.mempelai_b) + '</h1>'
+    + '<p class="sn-cetak__ket">'
+    + (WD.tanggal ? tglPanjang(WD.tanggal) : 'Tanggal belum ditentukan')
+    + (WD.lokasi ? ' · ' + duEsc(WD.lokasi) : '')
+    + ' · dicetak ' + tglPanjang(isoHariIni()) + '</p>';
+}
+function tabelCetak(judul, kolom, baris, kaki) {
+  return '<h2>' + judul + '</h2><table><thead><tr>'
+    + kolom.map(function (k) {
+        return '<th' + (k.num ? ' class="is-num"' : '') + '>' + k.t + '</th>';
+      }).join('') + '</tr></thead><tbody>'
+    + (baris.length ? baris.map(function (r) {
+        return '<tr>' + r.map(function (sel, i) {
+          return '<td' + (kolom[i].num ? ' class="is-num"' : '') + '>' + duEsc(sel) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') : '<tr><td colspan="' + kolom.length + '">Belum ada isinya.</td></tr>')
+    + '</tbody>'
+    + (kaki ? '<tfoot><tr>' + kaki.map(function (sel, i) {
+        return '<td' + (kolom[i].num ? ' class="is-num"' : '') + '>' + duEsc(sel) + '</td>';
+      }).join('') + '</tr></tfoot>' : '')
+    + '</table>';
+}
+
+function cetak(bagian) {
+  var a = (DASH && DASH.anggaran) || {};
+  var h = kepalaCetak();
+
+  if (bagian.indexOf('anggaran') >= 0) {
+    h += tabelCetak('Anggaran per pos',
+      [{ t: 'Pos' }, { t: 'Rencana', num: 1 }, { t: 'Terpakai', num: 1 },
+       { t: 'Dibayar', num: 1 }, { t: 'Sisa', num: 1 }],
+      KAT.filter(function (c) { return c.aktif; }).map(function (c) {
+        return [c.nama, duRupiah(c.rencana), duRupiah(c.komitmen), duRupiah(c.terbayar),
+                duRupiah(c.rencana - c.komitmen)];
+      }),
+      ['Total', duRupiah(a.rencana || 0), duRupiah(a.komitmen || 0),
+       duRupiah(a.terbayar || 0), duRupiah(a.sisa_rencana || 0)]);
+
+    h += tabelCetak('Biaya',
+      [{ t: 'Keterangan' }, { t: 'Pos' }, { t: 'Vendor' }, { t: 'Status' },
+       { t: 'Nilai', num: 1 }, { t: 'Dibayar', num: 1 }],
+      BIAYA.map(function (b) {
+        return [b.deskripsi, b.kategori || '-', b.vendor || '-', STATUS_BIAYA[b.status],
+                duRupiah(b.total), duRupiah(b.terbayar)];
+      }));
+  }
+  if (bagian.indexOf('vendor') >= 0) {
+    h += tabelCetak('Vendor',
+      [{ t: 'Nama' }, { t: 'Kategori' }, { t: 'Status' }, { t: 'Kontak' }, { t: 'PIC' }],
+      VENDOR.map(function (v) {
+        return [v.name, v.category || '-', STATUS_VENDOR[v.status], v.contact || '-', v.pic || '-'];
+      }));
+  }
+  if (bagian.indexOf('tamu') >= 0) {
+    var g = (DASH && DASH.tamu) || {};
+    h += tabelCetak('Tamu dan RSVP',
+      [{ t: 'Nama' }, { t: 'Kelompok' }, { t: 'Pihak' }, { t: 'Undangan' },
+       { t: 'RSVP' }, { t: 'Hadir', num: 1 }],
+      TAMU.map(function (t) {
+        return [t.name, t.group_name || '-', PIHAK[t.side], t.party_size + ' org · '
+          + UNDANGAN[t.invitation_status], RSVP[t.rsvp_status],
+          t.rsvp_status === 'hadir' ? String(t.confirmed_count) : '-'];
+      }),
+      ['Total', '', '', duAngka(g.undangan || 0) + ' org diundang', '', duAngka(g.hadir || 0)]);
+  }
+  if (bagian.indexOf('tugas') >= 0) {
+    h += tabelCetak('Checklist',
+      [{ t: 'Tugas' }, { t: 'Kategori' }, { t: 'Tenggat' }, { t: 'PIC' }, { t: 'Status' }],
+      TUGAS.map(function (t) {
+        return [t.title, t.category || '-', t.due_date ? tglPendek(t.due_date) : '-',
+                t.pic || '-', STATUS_TUGAS[t.status]];
+      }));
+  }
+  if (bagian.indexOf('rundown') >= 0) {
+    h += tabelCetak('Rundown hari-H',
+      [{ t: 'Jam' }, { t: 'Acara' }, { t: 'Lokasi' }, { t: 'PIC' }, { t: 'Catatan' }],
+      RUNDOWN.map(function (r) {
+        return [jamPendek(r.start_time) + (r.end_time ? '–' + jamPendek(r.end_time) : ''),
+                r.title + (r.day_date && r.day_date !== WD.tanggal ? ' (' + tglPendek(r.day_date) + ')' : ''),
+                r.location || '-', r.pic || '-', r.notes || '-'];
+      }));
+  }
+
+  $('#cetakArea').innerHTML = h;
+  window.print();
+}
+
+/* ---------- CSV ---------- */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-csv]');
+  if (b) unduhBagian(b.dataset.csv);
+});
+function unduhBagian(bagian) {
+  var baris = [];
+  if (bagian === 'anggaran') {
+    baris.push(['Pos', 'Rencana', 'Terpakai', 'Dibayar', 'Sisa', 'Jumlah biaya']);
+    KAT.forEach(function (c) {
+      baris.push([c.nama, c.rencana, c.komitmen, c.terbayar, c.rencana - c.komitmen, c.jumlah_biaya]);
+    });
+  } else if (bagian === 'biaya') {
+    baris.push(['Tanggal', 'Keterangan', 'Pos', 'Vendor', 'Status', 'Nilai', 'Dibayar', 'Sisa']);
+    BIAYA.forEach(function (b) {
+      baris.push([b.tanggal, b.deskripsi, b.kategori || '', b.vendor || '', STATUS_BIAYA[b.status],
+                  b.total, b.terbayar, (+b.total) - (+b.terbayar)]);
+    });
+  } else if (bagian === 'vendor') {
+    baris.push(['Nama', 'Kategori', 'Status', 'Kontak', 'PIC', 'Alamat', 'Catatan']);
+    VENDOR.forEach(function (v) {
+      baris.push([v.name, v.category || '', STATUS_VENDOR[v.status], v.contact || '',
+                  v.pic || '', v.address || '', v.notes || '']);
+    });
+  } else if (bagian === 'tamu') {
+    baris.push(['Nama', 'Kelompok', 'Pihak', 'Diundang', 'Status undangan', 'RSVP', 'Hadir', 'Kontak', 'Catatan']);
+    TAMU.forEach(function (t) {
+      baris.push([t.name, t.group_name || '', PIHAK[t.side], t.party_size,
+                  UNDANGAN[t.invitation_status], RSVP[t.rsvp_status],
+                  t.rsvp_status === 'hadir' ? t.confirmed_count : 0, t.contact || '', t.notes || '']);
+    });
+  } else if (bagian === 'tugas') {
+    baris.push(['Tugas', 'Kategori', 'Tenggat', 'Prioritas', 'PIC', 'Status']);
+    TUGAS.forEach(function (t) {
+      baris.push([t.title, t.category || '', t.due_date || '', PRIORITAS[t.priority],
+                  t.pic || '', STATUS_TUGAS[t.status]]);
+    });
+  } else if (bagian === 'rundown') {
+    baris.push(['Tanggal', 'Mulai', 'Selesai', 'Acara', 'Lokasi', 'PIC', 'Catatan']);
+    RUNDOWN.forEach(function (r) {
+      baris.push([r.day_date || '', jamPendek(r.start_time), r.end_time ? jamPendek(r.end_time) : '',
+                  r.title, r.location || '', r.pic || '', r.notes || '']);
+    });
+  }
+  unduhCSV(namaBerkas(bagian), baris);
+}
+
+/* =====================================================================
+   PENGATURAN
+   ===================================================================== */
+function gambarPengaturan() {
+  $('#stProyekLain').innerHTML = WDS.map(function (w) {
+    return '<div class="sn-kat__atas" style="margin-bottom:8px">'
+      + '<span class="du-small" style="font-weight:600">' + duEsc(w.mempelai_a + ' & ' + w.mempelai_b) + '</span>'
+      + (w.wedding_id === WD.wedding_id
+          ? '<span class="du-badge du-badge--info">Aktif</span>'
+          : '<button class="du-link" data-proyek="' + duEsc(w.wedding_id) + '">Buka</button>') + '</div>';
+  }).join('');
+  muatAnggota();
+}
+
+$('#stSimpan').addEventListener('click', function () {
+  var b = $('#stSimpan');
+  b.disabled = true;
+  diam(DUAuth.rpc('du_wd_save', {
+    p_wd: WD.wedding_id,
+    p_bride: $('#stA').value,
+    p_groom: $('#stB').value,
+    p_date: $('#stTanggal').value || null,
+    p_venue: $('#stLokasi').value || null,
+    p_notes: $('#stCatatan').value || null,
+    p_status: $('#stStatus').value
+  }).then(function (h) {
+    if (!h.ok) { duToast(pesanGalat(h.status), true); return; }
+    duToast('Tersimpan');
+    return mulai();
+  })).then(function () { b.disabled = false; });
+});
+
+$('#stProyekBaru').addEventListener('click', function () {
+  bukaSheet('Proyek baru',
+    '<p class="du-muted du-small" style="margin:0 0 12px">Proyek baru punya anggaran, vendor, '
+    + 'tamu, dan checklist sendiri. Proyek yang sekarang tidak berubah.</p>'
+    + '<div class="du-field"><label class="du-label" for="npA">Nama mempelai pertama</label>'
+    + '<input class="du-input" id="npA" maxlength="80"></div>'
+    + '<div class="du-field"><label class="du-label" for="npB">Nama mempelai kedua</label>'
+    + '<input class="du-input" id="npB" maxlength="80"></div>'
+    + '<div class="du-field"><label class="du-label" for="npTanggal">Tanggal acara</label>'
+    + '<input class="du-input" id="npTanggal" type="date"></div>'
+    + '<button class="du-btn du-btn--block" id="btnNp">Buat proyek</button>');
+  $('#btnNp').addEventListener('click', function () {
+    var b = $('#btnNp');
+    b.disabled = true;
+    diam(DUAuth.rpc('du_wd_create', {
+      p_bride: $('#npA').value, p_groom: $('#npB').value,
+      p_date: $('#npTanggal').value || null, p_venue: null
+    }).then(function (h) {
+      if (!h.ok) { duToast(pesanGalat(h.status), true); return; }
+      try { localStorage.setItem('digiuse-siapnikah-proyek', h.wedding_id); } catch (e) {}
+      tutupSheet();
+      return mulai();
+    })).then(function () { b.disabled = false; });
+  });
+});
+
+async function muatAnggota() {
+  if (!bolehMilik()) { $('#cardAnggota').style.display = 'none'; return; }
+  $('#cardAnggota').style.display = '';
+  var list = await DUAuth.rpc('du_wd_member_list', { p_wd: WD.wedding_id });
+  $('#agtDaftar').innerHTML = list.map(function (m) {
+    var sendiri = m.email === (DUAuth.AUTH && DUAuth.AUTH.email);
+    return '<div class="du-row" style="padding:9px 0">'
+      + '<div class="du-row__body"><p class="du-row__title">' + duEsc(m.email) + '</p>'
+      + '<div class="du-row__meta"><span class="du-chip">'
+      + ({ owner: 'Pemilik', editor: 'Ikut mengisi', viewer: 'Hanya melihat' })[m.peran] + '</span></div></div>'
+      + (m.peran !== 'owner' && !sendiri
+          ? '<div class="du-row__end"><button class="du-iconbtn du-iconbtn--plain" data-keluarkan="'
+            + duEsc(m.user_id) + '" aria-label="Keluarkan"><i data-lucide="user-minus" class="du-icon du-icon--sm"></i>'
+            + '</button></div>' : '')
+      + '</div>';
+  }).join('');
+  ikon();
+}
+
+$('#agtBaru').addEventListener('click', function () {
+  bukaSheet('Undang ke proyek',
+    '<div class="du-field"><label class="du-label" for="agEmail">Email</label>'
+    + '<input class="du-input" id="agEmail" type="email" placeholder="pasangan@email.com"></div>'
+    + '<div class="du-field"><label class="du-label" for="agPeran">Peran</label>'
+    + '<select class="du-input" id="agPeran">'
+    + '<option value="editor">Ikut mengisi — bisa menambah dan mengubah semua modul</option>'
+    + '<option value="viewer">Hanya melihat — tidak bisa mengubah apa pun</option></select></div>'
+    + '<p class="du-hint" style="margin:-4px 0 12px">Orangnya harus sudah mendaftar di SiapNikah '
+    + 'dengan email itu. Mereka tidak perlu membeli apa pun.</p>'
+    + '<button class="du-btn du-btn--block" id="btnSimpanAgt">Undang</button>');
+  $('#btnSimpanAgt').addEventListener('click', function () {
+    var b = $('#btnSimpanAgt');
+    b.disabled = true;
+    diam(DUAuth.rpc('du_wd_member_add', {
+      p_wd: WD.wedding_id, p_email: $('#agEmail').value, p_role: $('#agPeran').value
+    }).then(function (h) {
+      if (!h.ok) {
+        duToast(h.status === 'belum-daftar'
+          ? 'Email itu belum terdaftar. Minta mereka mendaftar dulu di halaman ini.'
+          : (h.status === 'sudah-anggota' ? 'Email itu sudah jadi anggota proyek.' : pesanGalat(h.status)), true);
+        return;
+      }
+      duToast('Diundang');
+      tutupSheet();
+      return muatAnggota();
+    })).then(function () { b.disabled = false; });
+  });
+});
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-keluarkan]');
+  if (!b) return;
+  if (!confirm('Keluarkan orang ini dari proyek? Data proyeknya tidak terhapus.')) return;
+  diam(DUAuth.rpc('du_wd_member_remove', { p_wd: WD.wedding_id, p_user: b.dataset.keluarkan })
+    .then(function () { duToast('Dikeluarkan'); return muatAnggota(); }));
+});
+
+/* =====================================================================
+   JALAN
+   ===================================================================== */
+ikon();
+diam(mulai());
+</script>
+</body>
+</html>
